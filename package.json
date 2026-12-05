@@ -1,0 +1,32 @@
+{
+  "name": "chess-coach-mcp",
+  "version": "0.1.0",
+  "description": "An AI chess coach that studies your own chess.com games with Stockfish, as an MCP server for Claude.",
+  "type": "module",
+  "main": "server.mjs",
+  "bin": {
+    "chess-coach-mcp": "server.mjs"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "doctor": "node scripts/doctor.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "chess",
+    "mcp",
+    "stockfish",
+    "claude",
+    "chess-coach",
+    "model-context-protocol"
+  ],
+  "author": "Quentin Gozillon",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "chess.js": "^1.4.0",
+    "zod": "^4.6.7"
+  }
+}

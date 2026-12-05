@@ -1,0 +1,9 @@
+{
+  "chesscom_username": "your-chess.com-username",
+  "data_dir": "data",
+  "stockfish_path": null,
+  "analysis_depth": {
+    "single_game": 12,
+    "batch": 11
+  }
+}

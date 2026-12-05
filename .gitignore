@@ -1,0 +1,8 @@
+node_modules/
+# Personal data: cached games and analyses
+data/
+# Personal config (username, paths)
+config.json
+.DS_Store
+*.log
+.env
