@@ -1,7 +1,7 @@
 # chess-coach
 
 [![test](https://github.com/Quentin209/chess-coach/actions/workflows/test.yml/badge.svg)](https://github.com/Quentin209/chess-coach/actions/workflows/test.yml)
-![node](https://img.shields.io/badge/node-%E2%89%A520-339933)
+![node](https://img.shields.io/badge/node-%E2%89%A522-339933)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
 **An AI chess coach that studies your own games.** It pulls your games from chess.com and Lichess, runs every move through Stockfish, and lets Claude explain *why* you lose, *why* you win, and what to work on next.
@@ -48,7 +48,7 @@ Everything runs on your machine. Your games and reviews stay in `data/`.
 
 ## Install
 
-**Requirements:** Node.js 20+, Stockfish, and Claude Code or Claude Desktop.
+**Requirements:** Node.js 22+, Stockfish, and Claude Code or Claude Desktop.
 
 ```bash
 # 1. Stockfish
@@ -143,7 +143,7 @@ src/stats.mjs           engine-free stats and mistake aggregation
 test/                   node:test suites with synthetic fixtures
 ```
 
-CI runs the tests on Node 20, 22 and 24 with Stockfish installed.
+CI runs the tests on Node 22 and 24 with Stockfish installed.
 
 ## Roadmap
 

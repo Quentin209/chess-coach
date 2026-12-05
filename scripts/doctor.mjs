@@ -14,8 +14,8 @@ const ko = (m, fix) => { console.log(`  ✗ ${m}\n    → ${fix}`); failures++; 
 console.log("chess-coach doctor\n");
 
 const [major] = process.versions.node.split(".").map(Number);
-if (major >= 20) ok(`Node ${process.versions.node}`);
-else ko(`Node ${process.versions.node} (20+ required)`, "install Node 20 or newer: https://nodejs.org");
+if (major >= 22) ok(`Node ${process.versions.node}`);
+else ko(`Node ${process.versions.node} (22+ required)`, "install Node 22 or newer: https://nodejs.org");
 
 const bin = stockfishBinary();
 const engineName = await new Promise((resolve) => {
