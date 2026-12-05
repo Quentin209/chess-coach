@@ -1,5 +1,6 @@
 {
   "chesscom_username": "your-chess.com-username",
+  "lichess_username": "your-lichess-username",
   "data_dir": "data",
   "stockfish_path": null,
   "analysis_depth": {

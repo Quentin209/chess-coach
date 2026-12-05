@@ -1,6 +1,6 @@
 {
   "name": "chess-coach-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "An AI chess coach that studies your own chess.com games with Stockfish, as an MCP server for Claude.",
   "type": "module",
   "main": "server.mjs",
@@ -9,7 +9,8 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "doctor": "node scripts/doctor.mjs"
+    "doctor": "node scripts/doctor.mjs",
+    "test": "node --test test/*.test.mjs"
   },
   "engines": {
     "node": ">=20"
