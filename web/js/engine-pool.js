@@ -4,7 +4,7 @@ import { parseSearchResult, isScoreLine } from "../core/uci.mjs";
 
 const ENGINE_URL = new URL("../vendor/stockfish/stockfish-19-lite-single.js", import.meta.url);
 
-class UciWorker {
+export class UciWorker {
   constructor() {
     this.listeners = [];
     this.queue = Promise.resolve();
@@ -56,6 +56,29 @@ class UciWorker {
       } finally {
         this.off(collect);
       }
+    };
+    const p = this.queue.then(run, run);
+    this.queue = p.catch(() => {});
+    return p;
+  }
+
+  // Sets a UCI option, e.g. option("Skill Level", 5). Applied before the next search.
+  option(name, value) {
+    const run = async () => { await this.ready; this.send(`setoption name ${name} value ${value}`); };
+    const p = this.queue.then(run, run);
+    this.queue = p.catch(() => {});
+    return p;
+  }
+
+  // The engine's chosen move (UCI, e.g. "e2e4") for a position, searching to `depth`.
+  bestMove(fen, depth) {
+    const run = async () => {
+      await this.ready;
+      this.send(`position fen ${fen}`);
+      this.send(`go depth ${depth}`);
+      const line = await this.waitFor((l) => l.startsWith("bestmove"));
+      const mv = line.split(" ")[1];
+      return mv === "(none)" ? null : mv;
     };
     const p = this.queue.then(run, run);
     this.queue = p.catch(() => {});

@@ -11,6 +11,7 @@ import { ENDGAME_DRILLS } from "../core/endgames.mjs";
 import { drawAnalysis, drawFindings } from "../core/draws.mjs";
 import { progressSeries, trainingEffect, focusPlan } from "../core/progress.mjs";
 import { statFindings, reviewFindings, explainMistake, headline } from "./coach.js";
+import { mountPlay } from "./play.js";
 import { EnginePool } from "./engine-pool.js";
 import { createBoard } from "./board.js";
 import * as db from "./db.js";
@@ -82,10 +83,14 @@ function render() {
   if (S.view === "overview") body = renderOverview();
   else if (S.view === "report") body = renderReport();
   else if (S.view === "progress") body = renderProgress();
+  else if (S.view === "play") body = `<div id="play-root"></div>`;
   else body = renderTrain();
   app.innerHTML = shell({ view: S.view, accounts: S.accounts, body, busy: S.busy });
+  unmountPlay?.();
+  unmountPlay = null;
   mountBoards();
   if (S.view === "train") mountTrainBoard();
+  if (S.view === "play") mountPlayView();
 }
 
 function panelHtml() {
@@ -129,6 +134,21 @@ function renderReport() {
     (enough
       ? reportView({ findings: [...reviewFindings(agg), ...drawFindings(drawAnalysis(reviews))], draws: drawAnalysis(reviews), agg, errors: costliest(reviews), headline: headline(stats, agg) })
       : `<p class="empty">${reviews.length ? `${reviews.length} of 5 games reviewed. Review a few more to get your coach report.` : "Review at least 5 games to get your coach report."}</p>`);
+}
+
+let unmountPlay = null;
+function mountPlayView() {
+  const ratings = S.games.filter((g) => g.my_rating && g.time_class === "rapid").sort((a, b) => b.end_time - a.end_time);
+  const rating = ratings[0]?.my_rating ?? S.games.find((g) => g.my_rating)?.my_rating;
+  unmountPlay = mountPlay(document.getElementById("play-root"), {
+    rating,
+    saveExercises: async (analysis) => {
+      const added = addPuzzles(S.store, puzzlesFromAnalysis(analysis));
+      S.store.ingested[`${analysis.source}-${analysis.id}.json`] = true;
+      await saveStore();
+      return added;
+    },
+  });
 }
 
 function renderProgress() {

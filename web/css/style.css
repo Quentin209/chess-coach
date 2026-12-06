@@ -157,3 +157,10 @@ td .wdl { margin: 0; }
   .session { grid-template-columns: 1fr; }
   .hbar { grid-template-columns: 90px 1fr 38px 28px; }
 }
+
+.moves { margin-top: 14px; font-family: ui-monospace, Menlo, monospace; font-size: .9rem; max-height: 220px; overflow: auto; line-height: 1.7; }
+.moves .no { color: var(--muted); display: inline-block; width: 2.4em; }
+.moves .m-blunder { color: var(--loss); font-weight: 700; } .moves .m-mistake { color: var(--medium); font-weight: 700; } .moves .m-inaccuracy { color: var(--info); }
+.play-setup { max-width: 560px; margin-top: 14px; }
+.play-setup .connect { grid-template-columns: 1fr; }
+.panel h3 { margin: 1em 0 .4em; }

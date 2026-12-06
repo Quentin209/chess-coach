@@ -50,3 +50,14 @@ test("buildSite assembles the website with the shared core and chess.js", async 
   }
   await fs.rm(dest, { recursive: true });
 });
+
+test("play: a level is suggested from the player's rating and every level is well formed", async () => {
+  const { LEVELS, suggestLevel } = await import("../web/js/play.js");
+  assert.equal(suggestLevel(null), "casual");
+  assert.equal(suggestLevel(600), "beginner");
+  assert.equal(suggestLevel(1040), "casual");
+  assert.equal(suggestLevel(1500), "club");
+  assert.equal(suggestLevel(2500), "master");
+  for (const l of LEVELS) assert.ok(l.skill >= 0 && l.skill <= 20 && l.depth >= 1);
+  assert.deepEqual(LEVELS.map((l) => l.skill), [...LEVELS.map((l) => l.skill)].sort((a, b) => a - b));
+});
