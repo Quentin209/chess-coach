@@ -8,9 +8,12 @@ import { syncGames, loadGames, filterGames, findGame } from "./src/games.mjs";
 import { analyzeGame, compactAnalysis, THRESHOLDS } from "./src/analyze.mjs";
 import { computeStats, aggregateMistakes } from "./src/stats.mjs";
 import { shutdownEngine } from "./src/engine.mjs";
+import { buildExercises, nextExercise, submitAnswer, revealExercise, fetchLichessPuzzles } from "./src/exercises.mjs";
+import { loadStore, trainingStats } from "./src/training.mjs";
+import { DIFFICULTIES } from "./src/puzzles.mjs";
 import { config, PLATFORMS } from "./src/config.mjs";
 
-const VERSION = "0.2.0";
+const VERSION = "0.3.0";
 const server = new McpServer({ name: "chess-coach", version: VERSION });
 
 // Any failure (no username, network, missing Stockfish) reaches Claude as a readable message.
@@ -86,6 +89,46 @@ server.tool("mistake_patterns",
     for (const g of selected) analyses.push(await analyzeGame(g, a.depth));
     return json(aggregateMistakes(analyses));
   }));
+
+// ---- Training: exercises with spaced repetition -------------------------------------------------
+
+server.tool("build_exercises",
+  "Turn your own mistakes into exercises. Reviews the N most recent games matching the filters with Stockfish (cached reviews are reused) and adds one 'find the move' exercise per mistake or blunder, from positions that were still playable. Safe to run repeatedly: existing exercises are never duplicated.",
+  { ...filters, games: z.number().int().min(1).max(60).default(15), depth: z.number().int().min(8).max(18).default(config.depth.batch) },
+  safe(async (a) => {
+    const selected = (await games(a)).slice(0, a.games);
+    if (!selected.length) return json({ error: "no game matches these filters" });
+    return json(await buildExercises(selected, a.depth));
+  }));
+
+server.tool("next_exercise",
+  "The next exercise that is due (spaced repetition). Returns the position as a board and FEN, never the answer. Show the board to the player, tell them whose move it is, and wait for their answer: do not hint at the solution unless they ask. Exercises from your own games come from 'build_exercises'; Lichess puzzles from 'fetch_lichess_puzzles'.",
+  {
+    kind: z.enum(["mine", "lichess"]).optional().describe("'mine' = from your own mistakes, 'lichess' = Lichess puzzles"),
+    tag: z.string().optional().describe("Mistake tag or puzzle theme, e.g. hanging-piece, missed-check, thrown-win, fork"),
+    phase: z.enum(["opening", "middlegame", "endgame"]).optional(),
+  },
+  safe(async (a) => json(await nextExercise(a))));
+
+server.tool("submit_answer",
+  "Check the player's answer to an exercise. 'move' is SAN (Nf3, exd5, O-O) or UCI (g1f3). An illegal move is rejected without counting. The first wrong answer counts as a failure and reschedules the exercise; they may try again. A correct answer reveals the lesson. For multi-move Lichess puzzles a correct move returns the opponent's reply and the next position.",
+  { id: z.string(), move: z.string() },
+  safe(async (a) => json(await submitAnswer(a.id, a.move))));
+
+server.tool("reveal_exercise",
+  "Give up on an exercise: returns the solution and counts it as failed (it will come back sooner). Use it only when the player asks for the answer.",
+  { id: z.string() },
+  safe(async (a) => json(await revealExercise(a.id))));
+
+server.tool("fetch_lichess_puzzles",
+  "Add Lichess puzzles to the exercise queue. With no theme, picks themes from the player's weak spots found in their reviewed games (hanging pieces, missed captures or checks, thrown wins, weakest phase). Difficulty is relative to a typical player: use 'easier' or 'easiest' for beginners.",
+  { theme: z.string().optional().describe("Lichess theme, e.g. hangingPiece, fork, pin, mateIn1, mateIn2, backRankMate, endgame, advantage"), count: z.number().int().min(1).max(10).default(5), difficulty: z.enum(DIFFICULTIES).default("easier") },
+  safe(async (a) => json(await fetchLichessPuzzles(a))));
+
+server.tool("training_stats",
+  "Training progress: exercises by box, due now, success rate (last 30 attempts vs the 30 before), weakest tags, streak of training days. Use it to see whether the training is working.",
+  {},
+  safe(async () => json(trainingStats(await loadStore()))));
 
 process.on("exit", shutdownEngine);
 await server.connect(new StdioServerTransport());

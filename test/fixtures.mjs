@@ -61,3 +61,17 @@ export function game(overrides = {}) {
     ...overrides,
   };
 }
+
+// Position after 1.e4 e5 2.Bc4 Nc6 3.Qh5, Black to move. The right move is 3...g6; 3...Nf6?? allows Qxf7#.
+export const afterQh5 = "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 4 3";
+
+export function analysisWithBlunder() {
+  return {
+    version: 2, id: "g1", source: "chesscom", url: "https://example.test/game", date: "2026-12-01",
+    opening: "Bishops Opening", result: "loss", depth: 10,
+    moves: [{
+      ply: 6, side: "me", class: "blunder", best: "g6", best_line: "g6 Qf3", played: "Nf6", fen: afterQh5,
+      win_before: 45, win_after: 0, loss: 45, opp_best_reply: "Qxf7#", phase: "opening", move_no: "3...", time_pressure: false,
+    }],
+  };
+}

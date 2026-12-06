@@ -39,7 +39,10 @@ test("MCP server lists its tools and reports a missing username as a tool error"
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [path.join(ROOT, "server.mjs")], env }));
   try {
     const { tools } = await client.listTools();
-    assert.deepEqual(tools.map((t) => t.name).sort(), ["analyze_game", "get_game", "list_games", "mistake_patterns", "player_stats", "sync_games"]);
+    assert.deepEqual(tools.map((t) => t.name).sort(), [
+      "analyze_game", "build_exercises", "fetch_lichess_puzzles", "get_game", "list_games", "mistake_patterns",
+      "next_exercise", "player_stats", "reveal_exercise", "submit_answer", "sync_games", "training_stats",
+    ]);
     const res = await client.callTool({ name: "player_stats", arguments: {} });
     assert.equal(res.isError, true);
     assert.match(res.content[0].text, /no username configured/);

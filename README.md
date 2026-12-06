@@ -10,7 +10,7 @@ Not "the engine prefers Nf3". Things like:
 
 > You hang material in 14 of your 29 blunders, with 8 minutes left on the clock. In 4 games you were winning and missed a check that ended the game.
 
-> **Status:** early (v0.2). It works end to end as an [MCP](https://modelcontextprotocol.io) server for Claude Code and Claude Desktop. Exercises, progress tracking and playing against the coach are next (see [Roadmap](#roadmap)).
+> **Status:** early (v0.3). It works end to end as an [MCP](https://modelcontextprotocol.io) server for Claude Code and Claude Desktop: analysis, exercises with spaced repetition, Lichess puzzles. Progress tracking and playing against the coach are next (see [Roadmap](#roadmap)).
 
 ---
 
@@ -23,6 +23,10 @@ Not "the engine prefers Nf3". Things like:
 | `analyze_game` | Move-by-move Stockfish review of one game: accuracy, inaccuracies, mistakes and blunders. Each error comes with the best move and line, the opponent reply that punishes it, the game phase, your clock and time spent. The move that actually lost the game is flagged. |
 | `mistake_patterns` | Stockfish review of your last N games, aggregated: errors by phase, errors under time pressure vs. calm, blunder types (material left hanging, missed capture, missed check), thrown wins, decisive mistakes, and your costliest errors as FEN positions you can train on. |
 | `list_games` / `get_game` | Find games by platform, time control, colour, result, date, opening or opponent; get the full PGN. |
+| `build_exercises` | Turns your mistakes into "find the move" exercises (see [Training](#training)). |
+| `next_exercise` / `submit_answer` / `reveal_exercise` | Run a training session: the next exercise that is due, answer checking, and the solution on request. |
+| `fetch_lichess_puzzles` | Queues Lichess puzzles on the themes you are weakest at. |
+| `training_stats` | Success rate, exercises per box, weakest tags, training streak. |
 
 Then you just ask, in any language:
 
@@ -30,6 +34,7 @@ Then you just ask, in any language:
 - *"Debrief my last game."*
 - *"Which openings should I stop playing as White?"*
 - *"Do I tilt after a loss?"*
+- *"Let's train."*
 
 ## How it works
 
@@ -45,6 +50,23 @@ Lichess API ───┘
 - **Coaching:** Claude reads the tool output and turns it into explanations and a training plan. The coaching rules live in [`CLAUDE.md`](CLAUDE.md).
 
 Everything runs on your machine. Your games and reviews stay in `data/`.
+
+## Training
+
+The coach turns the analysis into practice, in two kinds of exercises:
+
+- **Your own mistakes.** `build_exercises` reviews your recent games and adds one "find the move" exercise per mistake or blunder, taken from positions that were still playable (a position that was already lost teaches nothing). You get the position as it stood in *your* game, not a generic puzzle.
+- **Lichess puzzles on your weak spots.** `fetch_lichess_puzzles` reads your mistake patterns (material left hanging, missed captures or checks, thrown wins, weakest phase) and queues [Lichess puzzles](https://lichess.org/training) on matching themes, at a difficulty you choose. Multi-move puzzles are played through, with the opponent replying.
+
+How a session goes: you say *"let's train"*, the coach shows the board and who is to move, you answer in plain notation (`Nf3`, `exd5`, `O-O`, or `g1f3`). It never shows the solution unless you ask.
+
+- A move that is not the engine's first choice still passes if Stockfish finds it nearly as good (less than 10 points of winning chance lost). Chess has more than one good move.
+- A wrong answer counts once as a failure, then you can try again. An illegal move is rejected without counting.
+- After the answer you see what happened in your game: the move you actually played and the reply that punished it.
+
+**Spaced repetition** (Leitner boxes): a correct answer moves an exercise up a box and it comes back after 1, 3, 7, then 21 days. A failure sends it back to the first box and it returns later in the same session. What you keep missing shows up more often; what you know fades away.
+
+Everything is stored locally in `data/training.json`. `training_stats` shows your success rate over the last 30 attempts compared with the 30 before, which exercise tags you fail most, and your streak of training days.
 
 ## Install
 
@@ -140,6 +162,9 @@ src/sources/            chess.com and Lichess fetchers + normalization
 src/engine.mjs          Stockfish UCI wrapper
 src/analyze.mjs         move-by-move review of one game
 src/stats.mjs           engine-free stats and mistake aggregation
+src/puzzles.mjs         exercises from your mistakes, Lichess puzzles, weak-spot themes
+src/training.mjs        exercise store, spaced repetition, board rendering
+src/exercises.mjs       training sessions: next exercise, answer checking
 test/                   node:test suites with synthetic fixtures
 ```
 
@@ -149,8 +174,7 @@ CI runs the tests on Node 22 and 24 with Stockfish installed.
 
 - [x] **v0.1:** fetch chess.com games, Stockfish review, stats, MCP server
 - [x] **v0.2:** Lichess support, tests and CI, English codebase
-- [ ] **Exercises from your own mistakes:** every blunder becomes a "find the move" puzzle, reviewed with spaced repetition
-- [ ] **Targeted puzzles:** themes from the [Lichess puzzle database](https://database.lichess.org/#puzzles) matched to your weaknesses
+- [x] **v0.3:** exercises from your own mistakes, Lichess puzzles on your weak spots, spaced repetition
 - [ ] **Progress tracking:** a coach that remembers your weaknesses, measures which training actually works, and adapts the plan
 - [ ] **Play against the coach:** a weakened Stockfish, or [Maia](https://maiachess.com) for human-like play at your level, with commentary
 - [ ] **Web app** with an interactive board
