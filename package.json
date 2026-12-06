@@ -1,6 +1,6 @@
 {
   "name": "chess-coach-mcp",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Connect your chess.com or Lichess account and get a personal AI chess coach: it analyzes your games with Stockfish, finds why you lose, and trains you on your own mistakes.",
   "type": "module",
   "main": "server.mjs",

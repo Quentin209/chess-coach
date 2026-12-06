@@ -319,7 +319,7 @@ document.addEventListener("click", async (e) => {
   else if (action === "add-drills") addDrills();
   else if (action === "train-tag") {
     let tag = el.dataset.tag;
-    if (tag === "drills") { addPuzzles(S.store, ENDGAME_DRILLS); await saveStore(); tag = "endgame"; }
+    if (tag === "drills") { addPuzzles(S.store, ENDGAME_DRILLS); await saveStore(); tag = "drill"; }
     S.view = "train"; S.trainFilter = { tag }; S.session = {}; render(); }
 });
 

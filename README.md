@@ -42,7 +42,7 @@ Coach   Yes. d6+ keeps the attack going. In your game you grabbed the pawn with 
 
 ## Try it in your browser
 
-**https://quentin209.github.io/chess-coach/**: type your username, nothing to install, no sign-up. Stockfish runs in your browser (WebAssembly), your games and reviews stay in your browser, and the only requests go to chess.com and Lichess to read your public games. You get an overview, a coach report with findings and your costliest mistakes, and clickable exercises built from them.
+**https://quentin209.github.io/chess-coach/**: type your username, nothing to install, no sign-up. Stockfish runs in your browser (WebAssembly), your games and reviews stay in your browser, and the only requests go to chess.com and Lichess to read your public games. You get an overview, a coach report (findings, your costliest mistakes, and why your games end in a draw), clickable exercises built from your mistakes, endgame technique drills (mate with queen or rook, avoiding stalemate, promoting), and a Progress tab that shows whether you are improving and whether the training works.
 
 > **Status:** early (v0.4). There are two ways to use it: the website above, or the [MCP](https://modelcontextprotocol.io) server below, where you talk to the coach in Claude Code or Claude Desktop. Progress tracking and playing against the coach are next.
 
@@ -211,6 +211,7 @@ CI runs the tests on Node 22 and 24 with Stockfish installed.
 - [x] **v0.3:** exercises from your own mistakes, Lichess puzzles on your weak spots, spaced repetition
 - [ ] **Progress tracking:** a coach that remembers your weaknesses, measures which training actually works, and adapts the plan
 - [ ] **Play against the coach:** a weakened Stockfish, or [Maia](https://maiachess.com) for human-like play at your level, with commentary
+- [x] **v0.5:** progress tracking in the website (trend over reviewed games, before/after training per kind of mistake, weekly plan), draw analysis and endgame drills
 - [x] **v0.4:** website: connect, review, coach report and exercises in the browser, no install
 
 ## Licence

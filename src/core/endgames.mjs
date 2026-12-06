@@ -5,7 +5,7 @@
 const drill = (id, fen, title, goal, best, best_line, tags) => ({
   id: `drill-${id}`, kind: "mine", drill: { title, goal }, fen, turn: "w",
   best, best_line, best_win_pct: 100, played: "a stalemate or a draw", punished_by: null, loss: 100,
-  phase: "endgame", tags: ["endgame", ...tags], move_no: "1.",
+  phase: "endgame", tags: ["endgame", "drill", ...tags], move_no: "1.",
   game: { date: "Endgame drill", opening: title, url: "", result: "win" },
 });
 
