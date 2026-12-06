@@ -87,7 +87,8 @@ export function trainingStats(store, now = new Date()) {
 
   return {
     puzzles: puzzles.length,
-    mine: puzzles.filter((p) => p.kind === "mine").length,
+    mine: puzzles.filter((p) => p.kind === "mine" && !p.drill).length,
+    drills: puzzles.filter((p) => p.drill).length,
     lichess: puzzles.filter((p) => p.kind === "lichess").length,
     due_now: puzzles.filter((p) => new Date(p.due) <= now).length,
     mastered: puzzles.filter((p) => p.box === MAX_BOX).length,

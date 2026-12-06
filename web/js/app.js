@@ -7,11 +7,14 @@ import { reviewGame, ANALYSIS_VERSION, winChancesFor } from "../core/review.mjs"
 import { emptyStore, addPuzzles, trainingStats } from "../core/training.mjs";
 import { nextFor, checkAnswer, revealSolution } from "../core/session.mjs";
 import { puzzlesFromAnalysis, weaknessThemes, fetchLichessPuzzle } from "../core/puzzles.mjs";
+import { ENDGAME_DRILLS } from "../core/endgames.mjs";
+import { drawAnalysis, drawFindings } from "../core/draws.mjs";
+import { progressSeries, trainingEffect, focusPlan } from "../core/progress.mjs";
 import { statFindings, reviewFindings, explainMistake, headline } from "./coach.js";
 import { EnginePool } from "./engine-pool.js";
 import { createBoard } from "./board.js";
 import * as db from "./db.js";
-import { esc, connectView, shell, filtersBar, overviewView, reviewPanel, reportView, trainView, busyOverlay } from "./views.js";
+import { esc, connectView, shell, filtersBar, overviewView, reviewPanel, reportView, trainView, progressView, busyOverlay } from "./views.js";
 
 const app = document.getElementById("app");
 const overlay = document.getElementById("overlay");
@@ -78,6 +81,7 @@ function render() {
   let body = "";
   if (S.view === "overview") body = renderOverview();
   else if (S.view === "report") body = renderReport();
+  else if (S.view === "progress") body = renderProgress();
   else body = renderTrain();
   app.innerHTML = shell({ view: S.view, accounts: S.accounts, body, busy: S.busy });
   mountBoards();
@@ -104,6 +108,7 @@ function renderOverview() {
   const findings = [...statFindings(stats)];
   const reviews = filteredReviews();
   if (reviews.length >= 5) findings.push(...reviewFindings(aggregateMistakes(reviews)).filter((f) => f.id !== "baseline"));
+  findings.push(...drawFindings(drawAnalysis(reviews)));
   return filtersBar({ games: S.games, filters: S.filters }) + overviewView({ stats, findings, games }) + panelHtml();
 }
 
@@ -122,8 +127,18 @@ function renderReport() {
   const enough = agg && agg.games >= 5;
   return filtersBar({ games: S.games, filters: S.filters }) + panelHtml() +
     (enough
-      ? reportView({ findings: reviewFindings(agg), agg, errors: costliest(reviews), headline: headline(stats, agg) })
+      ? reportView({ findings: [...reviewFindings(agg), ...drawFindings(drawAnalysis(reviews))], draws: drawAnalysis(reviews), agg, errors: costliest(reviews), headline: headline(stats, agg) })
       : `<p class="empty">${reviews.length ? `${reviews.length} of 5 games reviewed. Review a few more to get your coach report.` : "Review at least 5 games to get your coach report."}</p>`);
+}
+
+function renderProgress() {
+  const reviews = filteredReviews();
+  const tstats = trainingStats(S.store);
+  const agg = reviews.length >= 5 ? aggregateMistakes(reviews) : null;
+  return filtersBar({ games: S.games, filters: S.filters }) + progressView({
+    series: progressSeries(reviews), effect: trainingEffect(S.store, reviews),
+    plan: focusPlan(agg ? reviewFindings(agg) : [], tstats), reviewedCount: reviews.length,
+  }) + panelHtml();
 }
 
 function renderTrain() {
@@ -209,7 +224,7 @@ async function onTrainMove(mv, ex) {
   const lines = [`<b>Correct: ${esc(r.move)}.</b>${r.first_try === false ? " (Counted as a miss: you needed a second try.)" : ""}`];
   if (r.best_line && r.move !== r.engine_best) lines.push(`The engine prefers ${esc(r.best_line)}.`);
   else if (r.best_line) lines.push(`Line: ${esc(r.best_line)}.`);
-  if (r.in_your_game) lines.push(`In your game you played <b>${esc(r.in_your_game.played)}</b>${r.in_your_game.punished_by ? `, and ${esc(r.in_your_game.punished_by)} punished it` : ""}.`);
+  if (r.in_your_game && !ex.drill) lines.push(`In your game you played <b>${esc(r.in_your_game.played)}</b>${r.in_your_game.punished_by ? `, and ${esc(r.in_your_game.punished_by)} punished it` : ""}.`);
   if (r.themes?.length) lines.push(`Themes: ${esc(r.themes.join(", "))}.`);
   S.session = { exercise: ex, done: true, loaded: true, fen: mv.fenAfter, lastMove: { from: mv.from, to: mv.to } };
   setFeedback("good", lines.join(" "));
@@ -227,6 +242,14 @@ function reveal() {
     : `Solution: <b>${esc(r.solution.join(" "))}</b>. It will come back soon.`;
   S.session = { exercise: ex, done: true, loaded: true, fen: ex.fen };
   setFeedback("info", text);
+  render();
+}
+
+async function addDrills() {
+  const added = addPuzzles(S.store, ENDGAME_DRILLS);
+  await saveStore();
+  S.session = {};
+  S.notice = added ? "" : "The endgame drills are already in your exercises.";
   render();
 }
 
@@ -293,7 +316,11 @@ document.addEventListener("click", async (e) => {
   else if (action === "fetch-puzzles") fetchPuzzles();
   else if (action === "reveal") reveal();
   else if (action === "next-exercise") nextExercise();
-  else if (action === "train-tag") { S.view = "train"; S.trainFilter = { tag: el.dataset.tag }; S.session = {}; render(); }
+  else if (action === "add-drills") addDrills();
+  else if (action === "train-tag") {
+    let tag = el.dataset.tag;
+    if (tag === "drills") { addPuzzles(S.store, ENDGAME_DRILLS); await saveStore(); tag = "endgame"; }
+    S.view = "train"; S.trainFilter = { tag }; S.session = {}; render(); }
 });
 
 document.addEventListener("change", (e) => {

@@ -62,7 +62,7 @@ export function shell({ view, accounts, body, busy }) {
   const tab = (id, text) => `<button class="tab${view === id ? " active" : ""}" data-action="nav" data-view="${id}" ${view === id ? 'aria-current="page"' : ""}>${text}</button>`;
   return `
   <div class="subbar">
-    <nav class="tabs" aria-label="Sections">${tab("overview", "Overview")}${tab("report", "Coach report")}${tab("train", "Train")}</nav>
+    <nav class="tabs" aria-label="Sections">${tab("overview", "Overview")}${tab("report", "Coach report")}${tab("train", "Train")}${tab("progress", "Progress")}</nav>
     <div class="account">
       ${accounts.map((a) => `<span class="pill">${esc(PLATFORM[a.platform])}: ${esc(a.username)}</span>`).join("")}
       <button class="link" data-action="sync" ${busy ? "disabled" : ""}>Sync new games</button>
@@ -144,14 +144,14 @@ export function reviewPanel({ filtersOk, reviewedCount, totalGames, progress, se
       <p class="muted">Reviewed ${pending.done} of ${pending.total} games${eta ? ` · about ${eta >= 90 ? Math.round(eta / 60) + " min" : eta + " s"} left` : ""}.${pending.skipped ? ` ${pending.skipped} skipped.` : ""}</p>
       <button class="btn" data-action="cancel-review">Stop</button>` : `
       <div class="review-controls">
-        <label>Games <select data-setting="count">${[5, 10, 20, 40].map((n) => `<option ${settings.count === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+        <label>Games <select data-setting="count">${[5, 10, 20, 40, 80].map((n) => `<option ${settings.count === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>
         <label>Depth <select data-setting="depth"><option value="10" ${settings.depth === 10 ? "selected" : ""}>Quick</option><option value="14" ${settings.depth === 14 ? "selected" : ""}>Thorough (slower)</option></select></label>
         <button class="btn primary" data-action="review" ${totalGames ? "" : "disabled"}>Review my last ${settings.count} games</button>
       </div>`}
   </section>`;
 }
 
-export function reportView({ findings, agg, errors, headline }) {
+export function reportView({ findings, agg, errors, headline, draws }) {
   if (!agg) return `<p class="empty">Review at least 5 games to get your coach report.</p>`;
   const phases = Object.entries(agg.error_rate_by_phase_pct ?? {});
   return `
@@ -164,6 +164,7 @@ export function reportView({ findings, agg, errors, headline }) {
   </section>
   <h2>What to work on</h2>
   <section class="findings">${findings.map((f) => finding(f, { train: true })).join("")}</section>
+  ${drawsSection(draws)}
   <h2>Your costliest mistakes</h2>
   <section class="mistakes">${errors.map((e) => `
     <article class="mistake">
@@ -176,10 +177,20 @@ export function reportView({ findings, agg, errors, headline }) {
     </article>`).join("")}</section>`;
 }
 
+function drawsSection(d) {
+  if (!d || !d.draws) return "";
+  return `<h2>Why your games end in a draw</h2>
+  <section class="card">
+    <p class="muted">${d.draws} draws reviewed: <b>${d.thrown.length}</b> from a winning position, <b>${d.saved}</b> saved from a bad one, ${d.even} balanced. A draw from a clearly won position is almost never the right result: the win was not finished.</p>
+    ${d.thrown.length ? `<ul class="draws">${d.thrown.slice(0, 6).map((t) => `<li><span class="meta">${esc(t.opening || "Game")} · ${esc(t.date)} · peak ${t.peak}% · <a href="${esc(t.url)}" target="_blank" rel="noopener">open game</a></span><br>${esc(t.explanation)}</li>`).join("")}</ul>
+    <div class="row"><button class="btn primary" data-action="train-tag" data-tag="drills">Train endgame technique</button></div>` : ""}
+  </section>`;
+}
+
 export function trainView({ store, stats, session, hasReviews, busy }) {
   const total = Object.keys(store.puzzles).length;
   const head = `<section class="kpis small">
-    <div class="kpi"><small>Exercises</small><b>${stats.puzzles}</b><span>${stats.mine} from your games · ${stats.lichess} Lichess</span></div>
+    <div class="kpi"><small>Exercises</small><b>${stats.puzzles}</b><span>${stats.mine} from your games · ${stats.lichess} Lichess${stats.drills ? ` · ${stats.drills} endgame` : ""}</span></div>
     <div class="kpi"><small>Due now</small><b>${stats.due_now}</b><span>${stats.mastered} mastered</span></div>
     <div class="kpi"><small>Success rate</small><b>${stats.success_pct.all ?? "–"}${stats.success_pct.all != null ? "%" : ""}</b><span>${stats.attempts} attempts${stats.success_pct.previous_30 != null ? ` · last 30: ${stats.success_pct.last_30}% vs ${stats.success_pct.previous_30}% before` : ""}</span></div>
     <div class="kpi"><small>Streak</small><b>${stats.days_trained_streak}</b><span>day${stats.days_trained_streak === 1 ? "" : "s"} in a row</span></div>
@@ -190,6 +201,7 @@ export function trainView({ store, stats, session, hasReviews, busy }) {
       <div class="row">
         ${hasReviews ? `<button class="btn primary" data-action="build-exercises" ${busy ? "disabled" : ""}>Build exercises from my games</button>` : `<button class="btn primary" data-action="nav" data-view="report">Go to the Coach report</button>`}
         <button class="btn" data-action="fetch-puzzles" ${busy ? "disabled" : ""}>Add Lichess puzzles</button>
+        <button class="btn" data-action="add-drills">Add endgame drills</button>
       </div></section>`;
   }
   if (!session.exercise) {
@@ -198,10 +210,13 @@ export function trainView({ store, stats, session, hasReviews, busy }) {
       <div class="row">
         ${hasReviews ? `<button class="btn" data-action="build-exercises" ${busy ? "disabled" : ""}>Add exercises from my games</button>` : ""}
         <button class="btn" data-action="fetch-puzzles" ${busy ? "disabled" : ""}>Add Lichess puzzles</button>
+        <button class="btn" data-action="add-drills">Add endgame drills</button>
       </div></section>`;
   }
   const ex = session.exercise;
-  const source = ex.kind === "mine"
+  const source = ex.drill
+    ? `Endgame drill · ${esc(ex.drill.title)}`
+    : ex.kind === "mine"
     ? `From your game on ${esc(ex.from_your_game.date)}${ex.from_your_game.opening ? ` · ${esc(ex.from_your_game.opening)}` : ""} · move ${esc(ex.from_your_game.move)}`
     : `Lichess puzzle · rated ${esc(ex.rating)}${ex.solver_moves > 1 ? ` · move ${ex.move_in_puzzle} of ${ex.solver_moves}` : ""}`;
   return head + `
@@ -210,7 +225,7 @@ export function trainView({ store, stats, session, hasReviews, busy }) {
     <div class="panel">
       <p class="meta">${source}</p>
       <h2 class="prompt"><span class="turn ${esc(ex.to_move)}"></span>${ex.to_move === "white" ? "White" : "Black"} to move</h2>
-      <p class="muted">Find the best move. Click a piece, then where it goes.</p>
+      <p class="muted">${ex.drill ? esc(ex.drill.goal) : "Find the best move."} Click a piece, then where it goes.</p>
       <div class="feedback ${esc(session.feedback?.kind ?? "")}" aria-live="polite">${session.feedback ? session.feedback.html : ""}</div>
       <div class="row">
         ${session.done ? `<button class="btn primary" data-action="next-exercise">Next exercise</button>` : `<button class="btn" data-action="reveal">Show the solution</button>`}
@@ -223,4 +238,48 @@ export function trainView({ store, stats, session, hasReviews, busy }) {
 export function busyOverlay({ title, detail, done, total }) {
   return `<div class="overlay" role="alert"><div class="dialog"><h2>${esc(title)}</h2><p class="muted">${esc(detail ?? "")}</p>
     ${total ? `<div class="progress"><i style="width:${(100 * done) / total}%"></i></div>` : `<div class="progress indeterminate"><i></i></div>`}</div></div>`;
+}
+
+const TAG_NAMES = { "hanging-piece": "Hanging pieces", "missed-check": "Missed checks", "missed-capture": "Missed captures", "thrown-win": "Thrown wins", "time-pressure": "Time pressure", opening: "Opening", middlegame: "Middlegame", endgame: "Endgame" };
+const tagName = (t) => TAG_NAMES[t] ?? t;
+
+export function progressView({ series, effect, plan, reviewedCount }) {
+  const verdictCard = (title, v, unit, lowerIsBetter) => `
+    <div class="kpi"><small>${title}</small><b>${v.last}${unit}</b>
+      <span class="${v.trend === "better" ? "up" : v.trend === "worse" ? "down" : ""}">${v.trend === "flat" ? "No clear change" : `${v.trend === "better" ? "▲ Better" : "▼ Worse"}: ${v.first}${unit} → ${v.last}${unit}`}</span>
+      ${sparkline(series.points.map((p) => p[{ "Blunders per game": "blunders", "Accuracy": "accuracy", "Pieces left hanging per game": "hanging", "Wins thrown away per game": "thrown_wins" }[title]]))}</div>`;
+
+  let top;
+  if (!series.enough) {
+    top = `<section class="card center"><h2>Not enough reviewed games yet</h2>
+      <p class="muted">Progress compares groups of 10 games over time. You have ${reviewedCount} reviewed. Review at least 15 games, ideally 40 or more, to see a trend. Games from different weeks make the comparison meaningful.</p>
+      <div class="row"><button class="btn primary" data-action="nav" data-view="report">Review more games</button></div></section>`;
+  } else {
+    const better = ["blunders", "accuracy", "hanging"].filter((k) => series[k].trend === "better").length;
+    const worse = ["blunders", "accuracy", "hanging"].filter((k) => series[k].trend === "worse").length;
+    const line = better > worse ? "You are improving. Your recent games are cleaner than your first ones." : worse > better ? "Your recent games are less clean than your first ones. The plan below is where to start." : "No clear trend yet. Keep training, and review again in a few weeks.";
+    top = `<p class="lead">${esc(line)}</p><p class="muted">Based on ${series.points.reduce((n, p) => n + p.games, 0)} reviewed games in ${series.batches} groups, from ${esc(series.points[0].from)} to ${esc(series.points.at(-1).to)}.</p>
+      <section class="kpis">
+        ${verdictCard("Blunders per game", series.blunders, "", true)}
+        ${verdictCard("Accuracy", series.accuracy, "%", false)}
+        ${verdictCard("Pieces left hanging per game", series.hanging, "", true)}
+        ${verdictCard("Wins thrown away per game", series.thrown_wins, "", true)}
+      </section>`;
+  }
+
+  let eff;
+  if (!effect.started) eff = `<section class="card"><h2>Is the training working?</h2><p class="muted">Train a few exercises first. Once you have trained and then played new games, this compares your games before and after, kind of mistake by kind of mistake.</p></section>`;
+  else if (!effect.enough) eff = `<section class="card"><h2>Is the training working?</h2><p class="muted">You started training on ${esc(effect.since)}. To compare, you need at least 5 reviewed games before and 5 after that day (you have ${effect.before} and ${effect.after}). Play, then come back and review your new games.</p></section>`;
+  else eff = `<section class="card"><h2>Is the training working?</h2>
+    <p>Since you started training on ${esc(effect.since)}: <b>${effect.blunders_before}</b> blunders per game before (${effect.before} games), <b>${effect.blunders_after}</b> after (${effect.after} games).</p>
+    ${effect.tags.length ? `<table><thead><tr><th>Kind of mistake</th><th class="r">Exercises</th><th class="r">Success</th><th class="r">Per game before</th><th class="r">After</th><th class="r">Change</th></tr></thead><tbody>
+    ${effect.tags.map((t) => `<tr><td>${esc(tagName(t.tag))}</td><td class="r">${t.attempts}</td><td class="r">${t.success_pct}%</td><td class="r">${t.before_per_game}</td><td class="r">${t.after_per_game}</td><td class="r ${t.change_pct < 0 ? "up" : t.change_pct > 0 ? "down" : ""}">${t.change_pct == null ? "–" : `${t.change_pct > 0 ? "+" : ""}${t.change_pct}%`}</td></tr>`).join("")}
+    </tbody></table>` : `<p class="muted">Not enough exercises per kind of mistake yet (at least 5 each).</p>`}
+    <p class="muted">A drop here is a sign, not a proof: opponents and time controls change too.</p></section>`;
+
+  const planHtml = `<section class="card"><h2>Your plan for this week</h2>
+    ${plan.items.length ? `<ol class="plan">${plan.items.map((i) => `<li><b>${esc(i.title)}.</b> ${esc(i.action ?? "")} <button class="btn small" data-action="train-tag" data-tag="${esc(i.tag)}">Train this</button></li>`).join("")}</ol>` : `<p class="muted">Review at least 5 games and the coach will pick what to work on.</p>`}
+    <p class="muted">${plan.due_now ? `${plan.due_now} exercise${plan.due_now === 1 ? " is" : "s are"} due now.` : "No exercise is due."} ${plan.streak ? `You have trained ${plan.streak} day${plan.streak === 1 ? "" : "s"} in a row.` : "A few minutes a day beats a long session once a week."}</p>
+    ${plan.weakest.length ? `<p class="muted">Weakest in training: ${plan.weakest.map((w) => `${esc(tagName(w.tag))} (${w.success_pct}%)`).join(", ")}.</p>` : ""}</section>`;
+  return top + planHtml + eff;
 }
