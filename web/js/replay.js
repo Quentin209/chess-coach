@@ -39,7 +39,8 @@ export function mountReplay(root, { analysis, title, startPly = 0, evaluate, onB
       const cell = (c) => (c ? `<button class="mv ${c.idx === idx ? "cur" : ""} ${c.cls ? "m-" + c.cls : ""}" data-idx="${c.idx}">${esc(c.san)}</button>` : "");
       return `<span class="no">${row.no}.</span>${cell(row.white)} ${cell(row.black)}`;
     }).join("<br>");
-    $("#rp-moves .cur")?.scrollIntoView({ block: "nearest" });
+    const cur = $("#rp-moves .cur"), box = $("#rp-moves");
+    if (cur) box.scrollTop = cur.offsetTop - box.clientHeight / 2; // scroll the list only, never the page
   }
 
   function show(i, { keepTry = false } = {}) {

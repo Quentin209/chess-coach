@@ -136,7 +136,7 @@ export function mountAsk(root, { getContext }) {
     el.className = `bubble ${role}`;
     el.innerHTML = role === "user" ? esc(text) : renderText(text);
     log.append(el);
-    el.scrollIntoView({ block: "nearest" });
+    log.scrollTop = log.scrollHeight;
     return el;
   }
 
@@ -155,7 +155,7 @@ export function mountAsk(root, { getContext }) {
         key, model, signal: abort.signal,
         system: `${SYSTEM}\n\n<summary>\n${getContext()}\n</summary>`,
         messages: messages.slice(-12),
-        onText: (t) => { answer += t; bubble.innerHTML = renderText(answer); bubble.scrollIntoView({ block: "nearest" }); },
+        onText: (t) => { answer += t; bubble.innerHTML = renderText(answer); $("#ask-log").scrollTop = $("#ask-log").scrollHeight; },
       });
       messages.push({ role: "assistant", content: answer });
     } catch (e) {

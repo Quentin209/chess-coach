@@ -44,7 +44,7 @@ Coach   Yes. d6+ keeps the attack going. In your game you grabbed the pawn with 
 
 **[→ Open the coach in your browser](https://quentin209.github.io/chess-coach/)**: type your username, nothing to install, no sign-up.
 
-<p align="center"><img src="docs/img/report.png" alt="The coach report: findings from your games" width="760"></p>
+<p align="center"><img src="docs/demo.gif" alt="Demo: connect, coach report, replay of a mistake, playing the coach" width="760"></p>
 
 | | |
 |---|---|
@@ -57,6 +57,7 @@ Coach   Yes. d6+ keeps the attack going. In your game you grabbed the pawn with 
 | **Ask** | Optional chat with an AI coach that knows your numbers. You bring your own Anthropic API key; it stays in your browser. |
 
 <p align="center">
+  <img src="docs/img/report.png" alt="The coach report" width="49%">
   <img src="docs/img/play.png" alt="Playing against the coach" width="49%">
   <img src="docs/img/train.png" alt="Training on your own mistakes" width="49%">
 </p>
