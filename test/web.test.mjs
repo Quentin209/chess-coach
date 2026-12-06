@@ -61,3 +61,25 @@ test("play: a level is suggested from the player's rating and every level is wel
   for (const l of LEVELS) assert.ok(l.skill >= 0 && l.skill <= 20 && l.depth >= 1);
   assert.deepEqual(LEVELS.map((l) => l.skill), [...LEVELS.map((l) => l.skill)].sort((a, b) => a - b));
 });
+
+test("ask: the context has no identity, SSE parsing handles split chunks and errors, text rendering escapes", async () => {
+  const { buildContext, parseSSE, renderText, MODELS } = await import("../web/js/ask.js");
+  const rec = { n: 10, w: 5, d: 1, l: 4, score_pct: 55 };
+  const ctx = buildContext({
+    stats: { total: rec, period: { from: "2026-01-01", to: "2026-02-01" }, by_time_class: { blitz: rec }, by_color: { white: rec }, rating_trend: { blitz: { first: 500, last: 600, peak: 610 } }, how_i_lose: { timeout: 3 }, how_i_win: { resigned: 4 }, tilt: { after_loss_same_session: { n: 0 } } },
+    agg: null, draws: { draws: 0 }, openings: [{ opening: "white | Italian Game", ...rec }],
+  });
+  assert.match(ctx, /blitz: 10 games/);
+  assert.match(ctx, /fewer than 5 games reviewed/);
+  assert.doesNotMatch(ctx, /http|https|username/i);
+
+  const part1 = 'data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"Hel"}}\ndata: {"type":"content_block_del';
+  const r1 = parseSSE(part1);
+  assert.deepEqual(r1.texts, ["Hel"]);
+  const r2 = parseSSE(r1.rest + 'ta","delta":{"type":"text_delta","text":"lo"}}\n');
+  assert.deepEqual(r2.texts, ["lo"]);
+  assert.equal(parseSSE('data: {"type":"error","error":{"message":"Overloaded"}}\n').error, "Overloaded");
+
+  assert.equal(renderText("<script>**x**"), "&lt;script&gt;<b>x</b>");
+  assert.ok(MODELS.every((m) => m.id.startsWith("claude-")));
+});

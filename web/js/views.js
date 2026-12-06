@@ -62,7 +62,7 @@ export function shell({ view, accounts, body, busy }) {
   const tab = (id, text) => `<button class="tab${view === id ? " active" : ""}" data-action="nav" data-view="${id}" ${view === id ? 'aria-current="page"' : ""}>${text}</button>`;
   return `
   <div class="subbar">
-    <nav class="tabs" aria-label="Sections">${tab("overview", "Overview")}${tab("report", "Coach report")}${tab("train", "Train")}${tab("progress", "Progress")}${tab("play", "Play")}</nav>
+    <nav class="tabs" aria-label="Sections">${tab("overview", "Overview")}${tab("report", "Coach report")}${tab("train", "Train")}${tab("progress", "Progress")}${tab("play", "Play")}${tab("ask", "Ask")}</nav>
     <div class="account">
       ${accounts.map((a) => `<span class="pill">${esc(PLATFORM[a.platform])}: ${esc(a.username)}</span>`).join("")}
       <button class="link" data-action="sync" ${busy ? "disabled" : ""}>Sync new games</button>

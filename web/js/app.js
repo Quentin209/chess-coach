@@ -12,6 +12,7 @@ import { drawAnalysis, drawFindings } from "../core/draws.mjs";
 import { progressSeries, trainingEffect, focusPlan } from "../core/progress.mjs";
 import { statFindings, reviewFindings, explainMistake, headline } from "./coach.js";
 import { mountPlay } from "./play.js";
+import { mountAsk, buildContext, forgetKey } from "./ask.js";
 import { EnginePool } from "./engine-pool.js";
 import { createBoard } from "./board.js";
 import * as db from "./db.js";
@@ -84,6 +85,7 @@ function render() {
   else if (S.view === "report") body = renderReport();
   else if (S.view === "progress") body = renderProgress();
   else if (S.view === "play") body = `<div id="play-root"></div>`;
+  else if (S.view === "ask") body = `<div id="ask-root"></div>`;
   else body = renderTrain();
   app.innerHTML = shell({ view: S.view, accounts: S.accounts, body, busy: S.busy });
   unmountPlay?.();
@@ -91,6 +93,7 @@ function render() {
   mountBoards();
   if (S.view === "train") mountTrainBoard();
   if (S.view === "play") mountPlayView();
+  if (S.view === "ask") mountAskView();
 }
 
 function panelHtml() {
@@ -135,6 +138,17 @@ function renderReport() {
       ? reportView({ findings: [...reviewFindings(agg), ...drawFindings(drawAnalysis(reviews))], draws: drawAnalysis(reviews), agg, errors: costliest(reviews), headline: headline(stats, agg) })
       : `<p class="empty">${reviews.length ? `${reviews.length} of 5 games reviewed. Review a few more to get your coach report.` : "Review at least 5 games to get your coach report."}</p>`);
 }
+
+function askContext() {
+  const games = filteredGames(), reviews = filteredReviews();
+  const stats = computeStats(games);
+  const agg = reviews.length >= 5 ? aggregateMistakes(reviews) : null;
+  return buildContext({
+    stats, agg, draws: drawAnalysis(reviews), openings: (stats.openings_min3_games ?? []).slice(0, 8),
+    training: S.store.history.length ? trainingStats(S.store) : null, progress: progressSeries(reviews),
+  });
+}
+function mountAskView() { unmountPlay = mountAsk(document.getElementById("ask-root"), { getContext: askContext }); }
 
 let unmountPlay = null;
 function mountPlayView() {
@@ -325,7 +339,7 @@ document.addEventListener("click", async (e) => {
   else if (action === "sync") { const err = await sync(); S.error = err; render(); }
   else if (action === "disconnect") {
     if (!confirm("Delete your games, reviews and training progress from this browser?")) return;
-    pool?.terminate(); pool = null;
+    pool?.terminate(); pool = null; forgetKey();
     await db.wipe();
     Object.assign(S, { accounts: [], games: [], reviews: new Map(), store: emptyStore(), filters: {}, view: "connect", progress: null, session: {}, notice: "" });
     render();
