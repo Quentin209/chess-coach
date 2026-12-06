@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { config, CONFIG_FILE } from "../src/config.mjs";
 import { stockfishBinary } from "../src/engine.mjs";
-import { USER_AGENT } from "../src/sources/common.mjs";
+import { USER_AGENT } from "../src/core/sources/common.mjs";
 
 let failures = 0;
 const ok = (m) => console.log(`  ✓ ${m}`);

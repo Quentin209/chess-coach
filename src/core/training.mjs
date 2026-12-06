@@ -1,10 +1,8 @@
-// Exercise store with spaced repetition (Leitner boxes), persisted in data/training.json.
-import fs from "node:fs/promises";
-import path from "node:path";
+// Exercise store with spaced repetition (Leitner boxes). Pure functions over a plain store object,
+// shared by the Node server (persisted in data/training.json) and the website (IndexedDB).
 import { Chess } from "chess.js";
-import { config } from "./config.mjs";
 
-const STORE_VERSION = 1;
+export const STORE_VERSION = 1;
 const DAY = 86_400_000;
 const RETRY_DELAY_MS = 10 * 60_000;
 
@@ -12,22 +10,7 @@ const RETRY_DELAY_MS = 10 * 60_000;
 export const BOX_INTERVAL_DAYS = [0, 1, 3, 7, 21];
 export const MAX_BOX = BOX_INTERVAL_DAYS.length - 1;
 
-const storeFile = () => path.join(config.dataDir, "training.json");
-
-export async function loadStore() {
-  try {
-    const s = JSON.parse(await fs.readFile(storeFile(), "utf8"));
-    if (s.version === STORE_VERSION) return s;
-  } catch {}
-  return { version: STORE_VERSION, puzzles: {}, history: [] };
-}
-
-export async function saveStore(store) {
-  await fs.mkdir(config.dataDir, { recursive: true });
-  const file = storeFile();
-  await fs.writeFile(file + ".tmp", JSON.stringify(store));
-  await fs.rename(file + ".tmp", file); // atomic
-}
+export const emptyStore = () => ({ version: STORE_VERSION, puzzles: {}, history: [] });
 
 // Adds puzzles that are not in the store yet. Returns how many were new.
 export function addPuzzles(store, puzzles, now = new Date()) {

@@ -11,8 +11,8 @@ before(async () => {
   process.env.CHESS_COACH_CONFIG = "/nonexistent/config.json";
   process.env.CHESS_COACH_DATA = dataDir;
   ex = await import("../src/exercises.mjs");
-  training = await import("../src/training.mjs");
-  puzzles = await import("../src/puzzles.mjs");
+  training = { ...(await import("../src/core/training.mjs")), ...(await import("../src/store.mjs")) };
+  puzzles = await import("../src/core/puzzles.mjs");
   fixtures = await import("./fixtures.mjs");
 });
 after(() => rmSync(dataDir, { recursive: true, force: true }));

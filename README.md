@@ -40,7 +40,11 @@ Coach   Yes. d6+ keeps the attack going. In your game you grabbed the pawn with 
         Black recaptured with the bishop, and your advantage was gone.
 ```
 
-> **Status:** early (v0.3). Today the coach runs as an [MCP](https://modelcontextprotocol.io) server: you talk to it in Claude Code or Claude Desktop. A web app where you only type your username is on the [roadmap](#roadmap). Progress tracking and playing against the coach are next.
+## Try it in your browser
+
+**https://quentin209.github.io/chess-coach/**: type your username, nothing to install, no sign-up. Stockfish runs in your browser (WebAssembly), your games and reviews stay in your browser, and the only requests go to chess.com and Lichess to read your public games. You get an overview, a coach report with findings and your costliest mistakes, and clickable exercises built from them.
+
+> **Status:** early (v0.4). There are two ways to use it: the website above, or the [MCP](https://modelcontextprotocol.io) server below, where you talk to the coach in Claude Code or Claude Desktop. Progress tracking and playing against the coach are next.
 
 ---
 
@@ -185,16 +189,16 @@ npm run doctor    # check the local install
 Layout:
 
 ```
+web/                    the website: index.html, css, js (app, views, board, coach), vendored Stockfish.js
+scripts/build-site.mjs  assembles _site/ (web + src/core + chess.js); `npm run site`, `npm run site:serve`
 server.mjs              MCP server: tool definitions
 src/config.mjs          config.json + environment, account resolution
 src/games.mjs           local cache, sync, filters
-src/sources/            chess.com and Lichess fetchers + normalization
-src/engine.mjs          Stockfish UCI wrapper
-src/analyze.mjs         move-by-move review of one game
-src/stats.mjs           engine-free stats and mistake aggregation
-src/puzzles.mjs         exercises from your mistakes, Lichess puzzles, weak-spot themes
-src/training.mjs        exercise store, spaced repetition, board rendering
-src/exercises.mjs       training sessions: next exercise, answer checking
+src/core/               shared by the server and the website (runs in Node and in browsers):
+                        sources/ (chess.com + Lichess), review, stats, puzzles, training, session
+src/engine.mjs          Stockfish UCI wrapper (Node)
+src/analyze.mjs        review of one game with the local Stockfish, cached
+src/exercises.mjs       training sessions on disk: next exercise, answer checking
 test/                   node:test suites with synthetic fixtures
 ```
 
@@ -207,10 +211,10 @@ CI runs the tests on Node 22 and 24 with Stockfish installed.
 - [x] **v0.3:** exercises from your own mistakes, Lichess puzzles on your weak spots, spaced repetition
 - [ ] **Progress tracking:** a coach that remembers your weaknesses, measures which training actually works, and adapts the plan
 - [ ] **Play against the coach:** a weakened Stockfish, or [Maia](https://maiachess.com) for human-like play at your level, with commentary
-- [ ] **Web app** with an interactive board
+- [x] **v0.4:** website: connect, review, coach report and exercises in the browser, no install
 
 ## Licence
 
-[MIT](LICENSE). Stockfish is GPL-3.0 and is **not** bundled: this project only talks to the copy you install yourself.
+[MIT](LICENSE). The MCP server does not bundle Stockfish: it talks to the copy you install yourself. The website ships [Stockfish.js](https://github.com/nmrugg/stockfish.js) (GPL-3.0, license in `web/vendor/stockfish/Copying.txt`), loaded as a separate worker.
 
 Not affiliated with chess.com, Lichess or Stockfish.

@@ -5,7 +5,9 @@ const API = "https://api.chess.com/pub/player";
 
 // Fetches monthly archives. Past months already in `state.months` are skipped;
 // the current and previous month are always refreshed (games may still be added).
-export async function fetchChesscom(username, state = {}, { now = new Date() } = {}) {
+// `onProgress({ done, total, games })` is called after each month, for a progress bar.
+// `maxMonths` limits a first sync to the most recent months (useful in the browser for prolific players).
+export async function fetchChesscom(username, state = {}, { now = new Date(), onProgress, maxMonths } = {}) {
   const months = { ...(state.months || {}) };
   const { archives } = await getJson(`${API}/${encodeURIComponent(username.toLowerCase())}/games/archives`, {
     notFound: `chess.com player "${username}" not found`,
@@ -16,9 +18,10 @@ export async function fetchChesscom(username, state = {}, { now = new Date() } =
   }));
   const games = [];
   let requests = 0;
-  for (const url of archives) {
+  const recent = maxMonths && !Object.keys(months).length ? archives.slice(-maxMonths) : archives;
+  const pending = recent.filter((url) => !months[url.split("/games/")[1]] || fresh.has(url.split("/games/")[1]));
+  for (const url of pending) {
     const month = url.split("/games/")[1];
-    if (months[month] && !fresh.has(month)) continue;
     const data = await getJson(url);
     requests++;
     for (const g of data.games || []) {
@@ -26,6 +29,7 @@ export async function fetchChesscom(username, state = {}, { now = new Date() } =
       if (n) games.push(n);
     }
     months[month] = true;
+    onProgress?.({ done: requests, total: pending.length, games: games.length });
   }
   return { games, state: { months }, requests };
 }

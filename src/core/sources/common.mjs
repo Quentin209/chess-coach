@@ -8,9 +8,12 @@ export const DRAW_TERMINATIONS = new Set(["agreed", "repetition", "stalemate", "
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Browsers do not let a page set User-Agent; Node sends it, as both APIs ask for.
+const IN_BROWSER = typeof document !== "undefined" || typeof WorkerGlobalScope !== "undefined";
+
 export async function fetchWithRetry(url, { headers = {}, notFound, retries = 2 } = {}) {
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(url, { headers: { "User-Agent": USER_AGENT, ...headers } });
+    const res = await fetch(url, { headers: IN_BROWSER ? headers : { "User-Agent": USER_AGENT, ...headers } });
     if (res.status === 404 && notFound) throw new Error(notFound);
     if (res.status === 429 && attempt < retries) { await sleep(2000 * (attempt + 1)); continue; }
     if (res.status === 429) throw new Error(`rate limited by ${new URL(url).host}; wait a minute and retry`);

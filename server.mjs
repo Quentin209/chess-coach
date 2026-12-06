@@ -6,11 +6,12 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { syncGames, loadGames, filterGames, findGame } from "./src/games.mjs";
 import { analyzeGame, compactAnalysis, THRESHOLDS } from "./src/analyze.mjs";
-import { computeStats, aggregateMistakes } from "./src/stats.mjs";
+import { computeStats, aggregateMistakes } from "./src/core/stats.mjs";
 import { shutdownEngine } from "./src/engine.mjs";
 import { buildExercises, nextExercise, submitAnswer, revealExercise, fetchLichessPuzzles } from "./src/exercises.mjs";
-import { loadStore, trainingStats } from "./src/training.mjs";
-import { DIFFICULTIES } from "./src/puzzles.mjs";
+import { trainingStats } from "./src/core/training.mjs";
+import { loadStore } from "./src/store.mjs";
+import { DIFFICULTIES } from "./src/core/puzzles.mjs";
 import { config, PLATFORMS } from "./src/config.mjs";
 
 const VERSION = "0.3.0";

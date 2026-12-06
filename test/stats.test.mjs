@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { record, tilt, computeStats, aggregateMistakes, SESSION_GAP_SECONDS } from "../src/stats.mjs";
+import { record, tilt, computeStats, aggregateMistakes, SESSION_GAP_SECONDS } from "../src/core/stats.mjs";
 import { game } from "./fixtures.mjs";
 
 test("record counts wins, draws, losses and the score", () => {

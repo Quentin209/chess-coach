@@ -2,6 +2,7 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { config } from "./config.mjs";
+import { parseSearchResult, isScoreLine } from "./core/uci.mjs";
 
 const CANDIDATES = [config.stockfishPath, "/opt/homebrew/bin/stockfish", "/usr/local/bin/stockfish", "/usr/games/stockfish", "/usr/bin/stockfish"].filter(Boolean);
 
@@ -60,9 +61,7 @@ export class Engine {
   analyse(fen, depth = 14) {
     const run = async () => {
       let last = null;
-      const collect = (line) => {
-        if (typeof line === "string" && line.startsWith("info") && line.includes(" score ") && line.includes(" pv ")) last = line;
-      };
+      const collect = (line) => { if (isScoreLine(line)) last = line; };
       this.listeners.push(collect);
       try {
         this.send("isready");
@@ -70,16 +69,7 @@ export class Engine {
         this.send(`position fen ${fen}`);
         this.send(`go depth ${depth}`);
         const bm = await this.waitFor((l) => l.startsWith("bestmove"));
-        const sign = fen.split(" ")[1] === "w" ? 1 : -1;
-        let cp = null, mate = null;
-        const m = last?.match(/score (cp|mate) (-?\d+)/);
-        if (m) {
-          if (m[1] === "cp") cp = sign * Number(m[2]);
-          else mate = sign * Number(m[2]);
-        }
-        const best = bm.split(" ")[1];
-        const pv = last?.split(" pv ")[1]?.split(" ").slice(0, 6) ?? [];
-        return { cp, mate, best: best === "(none)" ? null : best, pv };
+        return parseSearchResult(fen, last, bm);
       } finally {
         this.off(collect);
       }

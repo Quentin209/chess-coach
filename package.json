@@ -10,7 +10,9 @@
   "scripts": {
     "start": "node server.mjs",
     "doctor": "node scripts/doctor.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "site": "node scripts/build-site.mjs",
+    "site:serve": "node scripts/serve-site.mjs"
   },
   "engines": {
     "node": ">=22"

@@ -21,7 +21,7 @@ before(async () => {
   delete process.env.LICHESS_USER;
   analyze = await import("../src/analyze.mjs");
   engineMod = await import("../src/engine.mjs");
-  sources = await import("../src/sources/chesscom.mjs");
+  sources = await import("../src/core/sources/chesscom.mjs");
   fixtures = await import("./fixtures.mjs");
   const bin = engineMod.stockfishBinary();
   stockfish = (bin !== "stockfish" && existsSync(bin)) || spawnSync("which", ["stockfish"]).status === 0;

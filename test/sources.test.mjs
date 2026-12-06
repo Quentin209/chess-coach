@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { countPlies } from "../src/sources/common.mjs";
-import { normalizeChesscom } from "../src/sources/chesscom.mjs";
-import { normalizeLichess, parseLichessNdjson } from "../src/sources/lichess.mjs";
+import { countPlies } from "../src/core/sources/common.mjs";
+import { normalizeChesscom } from "../src/core/sources/chesscom.mjs";
+import { normalizeLichess, parseLichessNdjson } from "../src/core/sources/lichess.mjs";
 import { SCHOLARS_PGN, chesscomGame, chesscomVariant, lichessWin, lichessDraw, lichessNdjson } from "./fixtures.mjs";
 
 test("countPlies ignores headers, clock comments, move numbers and the result", () => {

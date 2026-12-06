@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 let t;
 before(async () => {
   process.env.CHESS_COACH_CONFIG = "/nonexistent/config.json";
-  t = await import("../src/training.mjs");
+  t = await import("../src/core/training.mjs");
 });
 
 const T0 = new Date("2026-12-01T10:00:00Z");

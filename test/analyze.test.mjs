@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Chess } from "chess.js";
-import { normalizeChesscom } from "../src/sources/chesscom.mjs";
+import { normalizeChesscom } from "../src/core/sources/chesscom.mjs";
 import { winPct, moveAccuracy, classify, parseTimeControl, parseClock, phaseOf, uciToSan, pvToSan, reviewMoves, compactAnalysis } from "../src/analyze.mjs";
 import { chesscomGame } from "./fixtures.mjs";
 

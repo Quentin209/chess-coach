@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Chess } from "chess.js";
-import { mistakeTags, puzzlesFromAnalysis, weaknessThemes, lichessStartFen, normalizeLichessPuzzle, sameMove } from "../src/puzzles.mjs";
+import { mistakeTags, puzzlesFromAnalysis, weaknessThemes, lichessStartFen, normalizeLichessPuzzle, sameMove } from "../src/core/puzzles.mjs";
 import { afterQh5, analysisWithBlunder } from "./fixtures.mjs";
 
 test("sameMove ignores check and annotation marks", () => {

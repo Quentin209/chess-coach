@@ -14,15 +14,46 @@ const STATUS = {
 // The first sync takes the most recent ones; later syncs only fetch games newer than the last one.
 export const LICHESS_MAX_GAMES_PER_SYNC = 1000;
 
-export async function fetchLichess(username, state = {}, { maxGames = LICHESS_MAX_GAMES_PER_SYNC } = {}) {
+// `onProgress({ games, total })` is called as games stream in, for a progress bar.
+export async function fetchLichess(username, state = {}, { maxGames = LICHESS_MAX_GAMES_PER_SYNC, onProgress } = {}) {
   const params = new URLSearchParams({ pgnInJson: "true", clocks: "true", opening: "true", accuracy: "true", max: String(maxGames) });
   if (state.since) params.set("since", String(state.since));
   const res = await fetchWithRetry(`https://lichess.org/api/games/user/${encodeURIComponent(username)}?${params}`, {
     headers: { Accept: "application/x-ndjson" },
     notFound: `Lichess player "${username}" not found`,
   });
-  const { games, maxCreatedAt } = parseLichessNdjson(await res.text(), username);
+  const games = [];
+  let maxCreatedAt = 0;
+  await readNdjson(res, (g) => {
+    maxCreatedAt = Math.max(maxCreatedAt, g.createdAt || 0);
+    const n = normalizeLichess(g, username);
+    if (n) games.push(n);
+    onProgress?.({ games: games.length, total: maxGames });
+  });
   return { games, state: { since: Math.max(state.since || 0, maxCreatedAt ? maxCreatedAt + 1 : 0) || undefined }, requests: 1 };
+}
+
+// Reads an NDJSON response line by line as it streams (works in Node and in browsers).
+async function readNdjson(res, onObject) {
+  if (!res.body?.getReader) {
+    for (const line of (await res.text()).split("\n")) if (line.trim()) onObject(JSON.parse(line));
+    return;
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    buffer += decoder.decode(value ?? new Uint8Array(), { stream: !done });
+    let i;
+    while ((i = buffer.indexOf("\n")) >= 0) {
+      const line = buffer.slice(0, i);
+      buffer = buffer.slice(i + 1);
+      if (line.trim()) onObject(JSON.parse(line));
+    }
+    if (done) break;
+  }
+  if (buffer.trim()) onObject(JSON.parse(buffer));
 }
 
 export function parseLichessNdjson(text, username) {
