@@ -40,15 +40,47 @@ Coach   Yes. d6+ keeps the attack going. In your game you grabbed the pawn with 
         Black recaptured with the bishop, and your advantage was gone.
 ```
 
-## Try it in your browser
+## Try it
 
-**https://quentin209.github.io/chess-coach/**: type your username, nothing to install, no sign-up. Stockfish runs in your browser (WebAssembly), your games and reviews stay in your browser, and the only requests go to chess.com and Lichess to read your public games. You get an overview, a coach report (findings, your costliest mistakes, and why your games end in a draw), clickable exercises built from your mistakes, endgame technique drills (mate with queen or rook, avoiding stalemate, promoting), a Progress tab that shows whether you are improving and whether the training works, an optional Ask tab (chat with an AI coach that knows your numbers, using *your own* Anthropic API key, kept in your browser and sent only to Anthropic, with a short statistical summary and no username), and a Play tab (your game in progress is saved and can be resumed after closing the page, and finished games are kept, with Copy PGN and a move-by-move Replay): a game against a weakened Stockfish at five levels, while a second engine watches your moves, comments when one costs you, offers hints and take-backs, and turns your mistakes into exercises afterwards.
+**[→ Open the coach in your browser](https://quentin209.github.io/chess-coach/)**: type your username, nothing to install, no sign-up.
 
-> **Status:** early (v0.4). There are two ways to use it: the website above, or the [MCP](https://modelcontextprotocol.io) server below, where you talk to the coach in Claude Code or Claude Desktop. Progress tracking and playing against the coach are next.
+<p align="center"><img src="docs/img/report.png" alt="The coach report: findings from your games" width="760"></p>
 
----
+| | |
+|---|---|
+| **Overview** | Results by time control and colour, rating trend, *how* you lose, openings, tilt after a loss. No engine needed, instant. |
+| **Coach report** | Stockfish reviews the games you pick, in your browser. You get what to fix first, your costliest mistakes on a board, and why your games end in a draw. |
+| **Train** | Exercises built from your own mistakes, Lichess puzzles on your weak spots, and endgame drills (mate with queen or rook, avoiding stalemate, promoting). Spaced repetition brings back what you miss. |
+| **Progress** | Are you improving? Trend over your reviewed games, a before/after comparison of the training per kind of mistake, and a plan for the week. |
+| **Play** | A game against Stockfish at five levels. A second engine watches your moves and comments when one costs you. Hints, take-backs, a saved game you can resume, and a post-game review that feeds your exercises. |
+| **Replay** | Step through any reviewed game with the coach's comment on every move, an evaluation curve, and "try another move" on your mistakes. |
+| **Ask** | Optional chat with an AI coach that knows your numbers. You bring your own Anthropic API key; it stays in your browser. |
 
-## What it does
+<p align="center">
+  <img src="docs/img/play.png" alt="Playing against the coach" width="49%">
+  <img src="docs/img/train.png" alt="Training on your own mistakes" width="49%">
+</p>
+
+### Privacy
+
+- Stockfish runs in your browser (WebAssembly). Your games, reviews and training progress are stored in your browser only, and "Disconnect" deletes them.
+- The site contacts chess.com and Lichess to read your public games. It contacts Anthropic only if you use **Ask** with your own key, and then sends your question plus a short statistical summary (no username, no opponent names, no links).
+- There is no backend, no account and no analytics.
+
+### Run the website locally
+
+```bash
+npm install
+npm run site:serve     # builds _site/ and serves it on http://localhost:8080
+```
+
+The site is static: `web/` plus the shared code in `src/core/`, assembled by `scripts/build-site.mjs` and deployed to GitHub Pages by `.github/workflows/pages.yml`.
+
+## Use it with Claude (MCP server)
+
+The same coach also runs as an [MCP](https://modelcontextprotocol.io) server: you talk to it in Claude Code or Claude Desktop, and it uses a local Stockfish and your local data.
+
+### What it does
 
 | Tool | What you get |
 |---|---|
@@ -70,7 +102,7 @@ Then you just ask, in any language:
 - *"Do I tilt after a loss?"*
 - *"Let's train."*
 
-## How it works
+### How it works
 
 ```
 chess.com API ─┐
@@ -85,7 +117,7 @@ Lichess API ───┘
 
 Everything runs on your machine. Your games and reviews stay in `data/`.
 
-## Training
+### Training
 
 The coach turns the analysis into practice, in two kinds of exercises:
 
@@ -102,7 +134,7 @@ How a session goes: you say *"let's train"*, the coach shows the board and who i
 
 Everything is stored locally in `data/training.json`. `training_stats` shows your success rate over the last 30 attempts compared with the 30 before, which exercise tags you fail most, and your streak of training days.
 
-## Install
+### Install
 
 **Requirements:** Node.js 22+, Stockfish, and Claude Code or Claude Desktop.
 
@@ -123,7 +155,7 @@ cp config.example.json config.json   # then fill in chesscom_username and/or lic
 npm run doctor
 ```
 
-### Connect it to Claude
+#### Connect it to Claude
 
 **Claude Code**
 
@@ -146,7 +178,7 @@ For the full coaching behaviour, open Claude Code inside the `chess-coach` folde
 }
 ```
 
-## Configuration
+### Configuration
 
 `config.json` (never committed):
 
@@ -165,7 +197,7 @@ Every tool also takes `username` + `platform` to look at someone else's games, f
 
 **Speed:** about 5–10 s per game at the default depth on a laptop. Twenty games take a couple of minutes the first time and are instant afterwards (cached). Lichess streams about 20 games per second to anonymous clients, so a sync fetches at most 1,000 games: the first one takes your most recent games, the next ones only what is new.
 
-## Data model
+### Data model
 
 Both sources are normalized into the same game record, which is what the tools filter and aggregate:
 
