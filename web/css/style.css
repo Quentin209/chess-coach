@@ -219,3 +219,17 @@ table { display: block; overflow-x: auto; }
 .chip-btn { font: inherit; font-size: .9rem; background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; cursor: pointer; color: var(--ink); }
 .chip-btn:hover { border-color: var(--accent); }
 .ctx { white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; max-height: 240px; overflow: auto; }
+
+.replay { margin-top: 10px; }
+.rp-nav .btn { flex: 1; font-size: 1.1rem; }
+.curve { width: 100%; height: 70px; margin-top: 12px; border-radius: 8px; cursor: pointer; display: block; }
+.curve-bg { fill: var(--card); stroke: var(--line); }
+.curve-mid { stroke: var(--line); stroke-dasharray: 3 3; }
+.curve-line { fill: none; stroke: var(--accent); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.curve-cur { stroke: var(--ink); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.mv { font: inherit; background: none; border: 0; padding: 1px 5px; border-radius: 5px; cursor: pointer; color: var(--ink); }
+.mv:hover { background: var(--line); }
+.mv.cur { background: var(--accent); color: var(--accent-ink); }
+.mv.m-blunder { color: var(--loss); font-weight: 700; } .mv.m-mistake { color: var(--medium); font-weight: 700; } .mv.m-inaccuracy { color: var(--info); }
+.mv.cur.m-blunder, .mv.cur.m-mistake, .mv.cur.m-inaccuracy { color: var(--accent-ink); }
+.rp-moves { max-height: 200px; }

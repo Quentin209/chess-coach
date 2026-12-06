@@ -11,6 +11,7 @@ import { ENDGAME_DRILLS } from "../core/endgames.mjs";
 import { drawAnalysis, drawFindings } from "../core/draws.mjs";
 import { progressSeries, trainingEffect, focusPlan } from "../core/progress.mjs";
 import { statFindings, reviewFindings, explainMistake, headline } from "./coach.js";
+import { mountReplay } from "./replay.js";
 import { mountPlay } from "./play.js";
 import { mountAsk, buildContext, forgetKey } from "./ask.js";
 import { EnginePool } from "./engine-pool.js";
@@ -86,6 +87,7 @@ function render() {
   else if (S.view === "progress") body = renderProgress();
   else if (S.view === "play") body = `<div id="play-root"></div>`;
   else if (S.view === "ask") body = `<div id="ask-root"></div>`;
+  else if (S.view === "replay") body = `<div id="replay-root"></div>`;
   else body = renderTrain();
   app.innerHTML = shell({ view: S.view, accounts: S.accounts, body, busy: S.busy });
   unmountPlay?.();
@@ -94,6 +96,7 @@ function render() {
   if (S.view === "train") mountTrainBoard();
   if (S.view === "play") mountPlayView();
   if (S.view === "ask") mountAskView();
+  if (S.view === "replay") mountReplayView();
 }
 
 function panelHtml() {
@@ -125,7 +128,7 @@ function costliest(reviews) {
     .flatMap((a) => a.moves.filter((m) => m.side === "me" && (m.class === "mistake" || m.class === "blunder")).map((m) => ({ a, m })))
     .sort((x, y) => y.m.loss - x.m.loss)
     .slice(0, 8)
-    .map(({ a, m }) => ({ fen: m.fen, orientation: a.color, date: a.date, opening: a.opening, url: a.url, text: explainMistake(m), best_line: m.best_line }));
+    .map(({ a, m }) => ({ fen: m.fen, orientation: a.color, date: a.date, opening: a.opening, url: a.url, text: explainMistake(m), best_line: m.best_line, key: `${a.source}-${a.id}`, ply: m.ply }));
 }
 
 function renderReport() {
@@ -164,12 +167,43 @@ function mountPlayView() {
       saveHistory: (h) => db.put("kv", "play:history", h),
     },
     saveExercises: async (analysis) => {
+      S.reviews.set(`${analysis.source}-${analysis.id}`, analysis);
+      await db.put("reviews", `${analysis.source}-${analysis.id}`, analysis);
       const added = addPuzzles(S.store, puzzlesFromAnalysis(analysis));
       S.store.ingested[`${analysis.source}-${analysis.id}.json`] = true;
       await saveStore();
       return added;
     },
   });
+}
+
+async function mountReplayView() {
+  const root = document.getElementById("replay-root");
+  const t = S.replayTarget;
+  let game, k, title;
+  if (t.source === "coach") {
+    const e = ((await db.get("kv", "play:history")) ?? []).find((g) => g.id === t.id);
+    if (!e) { root.textContent = "This game was not found."; return; }
+    game = { id: e.id, source: "coach", url: "", date: e.date, color: e.color === "w" ? "white" : "black", result: e.result, termination: e.how, opening: null, time_control: null, pgn: e.pgn, moves: e.plies };
+    k = `coach-${e.id}`;
+    title = `Game against the coach, ${e.date}`;
+  } else {
+    game = S.games.find((g) => key(g) === t.key);
+    if (!game) { root.textContent = "This game was not found."; return; }
+    k = t.key;
+    title = `${game.opening || "Game"}, ${game.date}`;
+  }
+  let analysis = S.reviews.get(k);
+  if (!analysis) {
+    root.innerHTML = `<p class="muted center">The coach is going through this game…</p>`;
+    try {
+      analysis = await getPool().withEngine((analyse) => reviewGame(game, analyse, 10));
+    } catch (e) { root.textContent = `Could not review this game: ${e.message}`; return; }
+    S.reviews.set(k, analysis);
+    await db.put("reviews", k, analysis);
+  }
+  if (S.view !== "replay") return;
+  unmountPlay = mountReplay(root, { analysis, title, startPly: Number(t.ply) || 0, evaluate, onBack: () => { S.view = S.replayBack || "overview"; render(); } });
 }
 
 function renderProgress() {
@@ -357,6 +391,7 @@ document.addEventListener("click", async (e) => {
   else if (action === "fetch-puzzles") fetchPuzzles();
   else if (action === "reveal") reveal();
   else if (action === "next-exercise") nextExercise();
+  else if (action === "replay") { S.replayBack = S.view; S.replayTarget = { ...el.dataset }; S.view = "replay"; render(); window.scrollTo(0, 0); }
   else if (action === "add-drills") addDrills();
   else if (action === "train-tag") {
     let tag = el.dataset.tag;

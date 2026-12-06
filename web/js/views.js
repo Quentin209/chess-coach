@@ -170,7 +170,7 @@ export function reportView({ findings, agg, errors, headline, draws }) {
     <article class="mistake">
       <div class="mini-board" data-fen="${esc(e.fen)}" data-orientation="${esc(e.orientation)}"></div>
       <div>
-        <p class="meta">${esc(e.opening || "Game")} · ${esc(e.date)} · <a href="${esc(e.url)}" target="_blank" rel="noopener">open game</a></p>
+        <p class="meta">${esc(e.opening || "Game")} · ${esc(e.date)} · <a href="${esc(e.url)}" target="_blank" rel="noopener">open game</a> · <button class="link" data-action="replay" data-source="own" data-key="${esc(e.key)}" data-ply="${esc(e.ply)}">Replay</button></p>
         <p>${esc(e.text)}</p>
         ${e.best_line ? `<p class="line"><b>Better line:</b> ${esc(e.best_line)}</p>` : ""}
       </div>

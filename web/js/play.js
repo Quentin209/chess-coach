@@ -19,7 +19,7 @@ export function setupHtml({ rating, saved, history = [] }) {
     <div class="row"><button class="btn primary" data-play="resume">Resume</button><button class="btn" data-play="discard">Discard</button></div></section>` : "";
   const past = history.length ? `<section class="card play-setup"><h2>Your games against the coach</h2>
     <table><thead><tr><th>Date</th><th>Level</th><th>You</th><th>Result</th><th class="r">Moves</th><th></th></tr></thead><tbody>
-    ${history.slice(0, 15).map((g) => `<tr><td>${esc(g.date)}</td><td>${esc(g.level)}</td><td>${g.color === "w" ? "White" : "Black"}</td><td>${esc(RESULT[g.result] ?? g.result)}${g.accuracy != null ? ` · ${g.accuracy}%` : ""}</td><td class="r">${Math.ceil(g.plies / 2)}</td><td class="r"><button class="link" data-play="copy" data-id="${esc(g.id)}">Copy PGN</button></td></tr>`).join("")}
+    ${history.slice(0, 15).map((g) => `<tr><td>${esc(g.date)}</td><td>${esc(g.level)}</td><td>${g.color === "w" ? "White" : "Black"}</td><td>${esc(RESULT[g.result] ?? g.result)}${g.accuracy != null ? ` · ${g.accuracy}%` : ""}</td><td class="r">${Math.ceil(g.plies / 2)}</td><td class="r"><button class="link" data-action="replay" data-source="coach" data-id="${esc(g.id)}">Replay</button> <button class="link" data-play="copy" data-id="${esc(g.id)}">Copy PGN</button></td></tr>`).join("")}
     </tbody></table></section>` : "";
   return resume + `<section class="card play-setup">
     <h2>Play against the coach</h2>
@@ -222,7 +222,7 @@ export function mountPlay(root, { rating, saveExercises, storage }) {
     out.innerHTML = `<p class="muted">The coach is going through your game…</p>`;
     const pgn = chess.pgn();
     const game = {
-      id: `coach-${Date.now()}`, source: "coach", url: "", date: new Date().toISOString().slice(0, 10), color: me === "w" ? "white" : "black",
+      id: gameId, source: "coach", url: "", date: new Date().toISOString().slice(0, 10), color: me === "w" ? "white" : "black",
       result: root.dataset.result, termination: root.dataset.how, opening: null, time_control: null, pgn, moves: chess.history().length,
     };
     const a = await reviewGame(game, (fen, d) => coach.analyse(fen, d), 10);
