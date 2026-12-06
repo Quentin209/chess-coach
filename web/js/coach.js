@@ -166,7 +166,7 @@ export function reviewFindings(a) {
   out.push({
     id: "baseline", level: "info", tag: null,
     title: "Your baseline",
-    body: `Over ${a.games} reviewed games you average ${a.per_game.blunders} blunders, ${a.per_game.mistakes} mistakes and ${a.per_game.inaccuracies} inaccuracies per game. Review again after a few weeks of training: this is the number to beat.`,
+    body: `Per game, over ${a.games} reviewed games: ${a.per_game.blunders} blunders, ${a.per_game.mistakes} mistakes, ${a.per_game.inaccuracies} inaccuracies. Review again after a few weeks of training: these are the numbers to beat.`,
     action: null,
   });
   return out;

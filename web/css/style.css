@@ -233,3 +233,4 @@ table { display: block; overflow-x: auto; }
 .mv.m-blunder { color: var(--loss); font-weight: 700; } .mv.m-mistake { color: var(--medium); font-weight: 700; } .mv.m-inaccuracy { color: var(--info); }
 .mv.cur.m-blunder, .mv.cur.m-mistake, .mv.cur.m-inaccuracy { color: var(--accent-ink); }
 .rp-moves { max-height: 200px; }
+.features { color: var(--muted); font-size: .95rem; margin: 16px 0 0; } .features b { color: var(--ink); font-weight: 600; }

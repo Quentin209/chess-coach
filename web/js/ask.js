@@ -105,7 +105,7 @@ export function mountAsk(root, { getContext }) {
     if (!key) {
       root.innerHTML = `<section class="card ask-setup">
         <h2>Ask the coach</h2>
-        <p class="muted">Chat with an AI coach that knows your numbers. It uses <b>your own</b> Anthropic API key: you pay Anthropic directly, a few cents at most per conversation, and nothing goes through us. This is optional: the rest of the site works without it.</p>
+        <p class="muted">Chat with an AI coach that knows your numbers. It uses <b>your own</b> Anthropic API key: you pay Anthropic directly for what you use, and nothing goes through us. This is optional: the rest of the site works without it.</p>
         <form id="ask-form" class="connect">
           <label>Anthropic API key<input name="key" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false"></label>
           <label>Model <select name="model">${MODELS.map((m) => `<option value="${m.id}">${esc(m.name)}</option>`).join("")}</select></label>

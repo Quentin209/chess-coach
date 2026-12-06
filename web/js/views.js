@@ -45,6 +45,7 @@ export function connectView({ error } = {}) {
       <button class="btn primary" type="submit">Analyze my games</button>
       ${error ? `<p class="error" role="alert">${esc(error)}</p>` : `<p class="hint">Fill in one or both. Any public username works.</p>`}
     </form>
+    <p class="features">Also in the box: <b>play against the coach</b> with live comments, <b>replay</b> any reviewed game move by move, <b>endgame drills</b>, and an optional <b>AI chat</b> (bring your own key).</p>
     <ul class="trust">
       <li>No password, no sign-up</li>
       <li>Your games stay in your browser</li>
@@ -53,8 +54,8 @@ export function connectView({ error } = {}) {
   </section>
   <section class="steps">
     <article><span class="n">1</span><h3>Connect</h3><p>Type your username. Only your public games are read.</p></article>
-    <article><span class="n">2</span><h3>Understand</h3><p>See how you lose, which openings cost you points, and what happens after a defeat. Then let Stockfish review your games move by move.</p></article>
-    <article><span class="n">3</span><h3>Improve</h3><p>Your own blunders become exercises. Lichess puzzles on your weak spots join them, and what you miss comes back until you get it.</p></article>
+    <article><span class="n">2</span><h3>Understand</h3><p>See how you lose, which openings cost you points and how you play after a defeat. Then have Stockfish review your games move by move, right in your browser.</p></article>
+    <article><span class="n">3</span><h3>Improve</h3><p>Your own blunders become exercises. Lichess puzzles on your weak spots join them, and what you miss comes back until you get it right.</p></article>
   </section>`;
 }
 
@@ -137,7 +138,7 @@ export function reviewPanel({ filtersOk, reviewedCount, totalGames, progress, se
   <section class="card review-panel">
     <div>
       <h2>Review your games with Stockfish</h2>
-      <p class="muted">${reviewedCount ? `${reviewedCount} games reviewed so far.` : "Stockfish checks every move of your games and tells the coach where you went wrong."} The engine runs in your browser; nothing is uploaded.</p>
+      <p class="muted">${reviewedCount ? `${reviewedCount} games reviewed so far. Each review adds to your report and exercises.` : "Stockfish checks every move of your latest games and tells the coach where you went wrong."} The engine runs in your browser; nothing is uploaded.</p>
     </div>
     ${pending ? `
       <div class="progress" role="progressbar" aria-valuenow="${pending.done}" aria-valuemax="${pending.total}"><i style="width:${(100 * pending.done) / Math.max(1, pending.total)}%"></i></div>
@@ -145,7 +146,7 @@ export function reviewPanel({ filtersOk, reviewedCount, totalGames, progress, se
       <button class="btn" data-action="cancel-review">Stop</button>` : `
       <div class="review-controls">
         <label>Games <select data-setting="count">${[5, 10, 20, 40, 80].map((n) => `<option ${settings.count === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>
-        <label>Depth <select data-setting="depth"><option value="10" ${settings.depth === 10 ? "selected" : ""}>Quick</option><option value="14" ${settings.depth === 14 ? "selected" : ""}>Thorough (slower)</option></select></label>
+        <label>Depth <select data-setting="depth"><option value="10" ${settings.depth === 10 ? "selected" : ""}>Quick</option><option value="14" ${settings.depth === 14 ? "selected" : ""}>Thorough (about 3x slower)</option></select></label>
         <button class="btn primary" data-action="review" ${totalGames ? "" : "disabled"}>Review my last ${settings.count} games</button>
       </div>`}
   </section>`;

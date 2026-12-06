@@ -6,12 +6,12 @@
 
 **Connect your chess.com or Lichess account. Get a personal AI chess coach that studies *your* games.**
 
-It reads all your games, runs every move through Stockfish, finds the patterns behind your losses (not generic tips), then trains you on your own mistakes.
+It reads your public games, has Stockfish check every move of the ones you choose, finds the patterns behind your losses (not generic tips), then trains you on your own mistakes. You can also play the coach, replay your games, and ask it questions.
 
 |  |  |
 |---|---|
-| **1. Connect** | Give your chess.com and/or Lichess username. No password, no API key: it only reads your public games. |
-| **2. Understand** | Every game is reviewed move by move. You find out *why* you lose: pieces left hanging, winning positions thrown away, mistakes under time pressure, openings that don't work for you, tilt after a loss. |
+| **1. Connect** | Give your chess.com and/or Lichess username. No password, no API key: it only reads your public games (the last 12 months on chess.com, up to 1,000 recent games on Lichess in the browser). |
+| **2. Understand** | Your games are reviewed move by move, as many as you pick. You find out *why* you lose: pieces left hanging, winning positions thrown away, mistakes under time pressure, openings that don't work for you, tilt after a loss. |
 | **3. Improve** | The coach turns your own blunders into exercises, adds Lichess puzzles on your weak spots, and brings back what you keep missing (spaced repetition). |
 
 Not "the engine prefers Nf3". Things like:
