@@ -6,17 +6,7 @@ import { whiteWin, classify, moveAccuracy, uciToSan, reviewGame } from "../core/
 import { puzzlesFromAnalysis } from "../core/puzzles.mjs";
 import { explainMistake } from "./coach.js";
 import { esc } from "./views.js";
-
-export const LEVELS = [
-  { id: "beginner", name: "Beginner", about: "Plays quickly and makes many mistakes", skill: 0, depth: 1 },
-  { id: "casual", name: "Casual", about: "Sees simple tactics, misses the rest", skill: 4, depth: 3 },
-  { id: "club", name: "Club player", about: "Solid, punishes hanging pieces", skill: 9, depth: 6 },
-  { id: "strong", name: "Strong", about: "Hard to beat without a good plan", skill: 15, depth: 10 },
-  { id: "master", name: "Full strength", about: "Stockfish at its best", skill: 20, depth: 14 },
-];
-
-// A level close to the player's rating (chess.com or Lichess), when known.
-export const suggestLevel = (rating) => (!rating ? "casual" : rating < 800 ? "beginner" : rating < 1200 ? "casual" : rating < 1700 ? "club" : rating < 2100 ? "strong" : "master");
+import { LEVELS, suggestLevel } from "./levels.js";
 
 const START = new Chess().fen();
 const pov = (ev, chess, color) => { const w = whiteWin(ev, chess); return color === "w" ? w : 100 - w; };
