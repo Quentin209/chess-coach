@@ -11,19 +11,28 @@ import { LEVELS, suggestLevel } from "./levels.js";
 const START = new Chess().fen();
 const pov = (ev, chess, color) => { const w = whiteWin(ev, chess); return color === "w" ? w : 100 - w; };
 
-export function setupHtml({ rating }) {
+const RESULT = { win: "Won", loss: "Lost", draw: "Drawn" };
+export function setupHtml({ rating, saved, history = [] }) {
   const rec = suggestLevel(rating);
-  return `<section class="card play-setup">
+  const resume = saved ? `<section class="card play-setup resume"><h2>Game in progress</h2>
+    <p class="muted">Against ${esc(LEVELS.find((l) => l.id === saved.levelId)?.name ?? "the coach")}, you play ${saved.me === "w" ? "White" : "Black"}, ${saved.sans.length} moves played${saved.savedAt ? ` (${esc(saved.savedAt.slice(0, 10))})` : ""}.</p>
+    <div class="row"><button class="btn primary" data-play="resume">Resume</button><button class="btn" data-play="discard">Discard</button></div></section>` : "";
+  const past = history.length ? `<section class="card play-setup"><h2>Your games against the coach</h2>
+    <table><thead><tr><th>Date</th><th>Level</th><th>You</th><th>Result</th><th class="r">Moves</th><th></th></tr></thead><tbody>
+    ${history.slice(0, 15).map((g) => `<tr><td>${esc(g.date)}</td><td>${esc(g.level)}</td><td>${g.color === "w" ? "White" : "Black"}</td><td>${esc(RESULT[g.result] ?? g.result)}${g.accuracy != null ? ` · ${g.accuracy}%` : ""}</td><td class="r">${Math.ceil(g.plies / 2)}</td><td class="r"><button class="link" data-play="copy" data-id="${esc(g.id)}">Copy PGN</button></td></tr>`).join("")}
+    </tbody></table></section>` : "";
+  return resume + `<section class="card play-setup">
     <h2>Play against the coach</h2>
     <p class="muted">A second engine watches every move you play and tells you, as you go, when a move costs you. After the game, your mistakes become exercises.</p>
     <form id="play-form" class="connect">
       <label>Level <select name="level">${LEVELS.map((l) => `<option value="${l.id}" ${l.id === rec ? "selected" : ""}>${esc(l.name)}: ${esc(l.about)}${l.id === rec ? " (suggested)" : ""}</option>`).join("")}</select></label>
       <label>You play <select name="color"><option value="random">Random</option><option value="white">White</option><option value="black">Black</option></select></label>
       <button class="btn primary" type="submit">Start the game</button>
-    </form></section>`;
+    </form></section>` + past;
 }
 
-export function mountPlay(root, { rating, saveExercises }) {
+export function mountPlay(root, { rating, saveExercises, storage }) {
+  let history = [], saved = null, gameId, archived;
   let opp = null, coach = null, board = null, chess, me, level, evals, busy, over, comments, hintSquare;
   const $ = (s) => root.querySelector(s);
 
@@ -32,7 +41,12 @@ export function mountPlay(root, { rating, saveExercises }) {
     coach ||= new UciWorker();
   };
 
-  root.innerHTML = setupHtml({ rating });
+  async function showSetup() {
+    board = null;
+    [saved, history] = [await storage.load(), (await storage.history()) ?? []];
+    root.innerHTML = setupHtml({ rating, saved, history });
+  }
+  showSetup();
   root.addEventListener("submit", (e) => {
     if (e.target.id !== "play-form") return;
     e.preventDefault();
@@ -44,17 +58,23 @@ export function mountPlay(root, { rating, saveExercises }) {
     if (a === "hint") hint();
     else if (a === "takeback") takeback();
     else if (a === "resign") finish("resign");
-    else if (a === "again") { board = null; root.innerHTML = setupHtml({ rating }); }
+    else if (a === "again") showSetup();
+    else if (a === "resume") start(LEVELS.find((l) => l.id === saved.levelId) ?? LEVELS[1], saved.me, saved);
+    else if (a === "discard") storage.clear().then(showSetup);
+    else if (a === "copy") navigator.clipboard?.writeText(history.find((g) => g.id === e.target.dataset.id)?.pgn ?? "").then(() => { e.target.textContent = "Copied"; });
     else if (a === "review") reviewAndSave();
   });
 
-  async function start(lv, color) {
+  async function start(lv, color, resume = null) {
     workers();
-    level = lv; me = color; chess = new Chess(); evals = []; comments = []; over = false; busy = false; hintSquare = null;
+    level = lv; me = color; chess = new Chess(); evals = []; comments = []; over = false; busy = false; hintSquare = null; archived = false; gameId = resume?.id ?? `play-${Date.now()}`;
+    if (resume) { for (const san of resume.sans) chess.move(san); comments = resume.comments ?? []; }
     await opp.option("Skill Level", level.skill);
     root.innerHTML = `<div class="session"><div class="board-wrap"><div id="play-board"></div></div><div class="panel" id="play-panel"></div></div>`;
     board = createBoard($("#play-board"), { orientation: me === "w" ? "white" : "black", onMove });
-    board.setPosition(START, { orientation: me === "w" ? "white" : "black" });
+    const last = chess.history({ verbose: true }).at(-1);
+    board.setPosition(chess.fen(), { orientation: me === "w" ? "white" : "black", lastMove: last ? { from: last.from, to: last.to } : undefined });
+    if (chess.isGameOver()) { checkEnd(); return; }
     evaluate();
     panel();
     if (chess.turn() !== me) engineMove();
@@ -70,7 +90,7 @@ export function mountPlay(root, { rating, saveExercises }) {
   async function onMove(mv) {
     if (over || busy || chess.turn() !== me) return;
     const ply = chess.history().length;
-    const before = evals[ply];
+    const before = evals[ply] ?? coach.analyse(chess.fen(), 10).catch(() => null);
     const fenBefore = chess.fen();
     chess.move({ from: mv.from, to: mv.to, promotion: mv.promotion });
     hintSquare = null;
@@ -121,6 +141,7 @@ export function mountPlay(root, { rating, saveExercises }) {
     root.dataset.result = result;
     root.dataset.how = how;
     board.setLocked(true);
+    archive();
     panel();
   }
 
@@ -144,9 +165,25 @@ export function mountPlay(root, { rating, saveExercises }) {
     panel();
   }
 
+  function persist() {
+    if (!chess || !storage) return;
+    if (over) return;
+    storage.save({ id: gameId, sans: chess.history(), me, levelId: level.id, comments: comments.map((c) => c ?? null), savedAt: new Date().toISOString() });
+  }
+
+  async function archive() {
+    if (archived) return;
+    archived = true;
+    await storage.clear();
+    const entry = { id: gameId, date: new Date().toISOString().slice(0, 10), level: level.name, color: me, result: root.dataset.result, how: root.dataset.how, plies: chess.history().length, pgn: chess.pgn(), accuracy: null };
+    history = [entry, ...((await storage.history()) ?? [])].slice(0, 50);
+    await storage.saveHistory(history);
+  }
+
   function panel() {
     const el = $("#play-panel");
     if (!el) return;
+    persist();
     const hist = chess.history();
     const rows = [];
     for (let i = 0; i < hist.length; i += 2) {
@@ -191,6 +228,8 @@ export function mountPlay(root, { rating, saveExercises }) {
     const a = await reviewGame(game, (fen, d) => coach.analyse(fen, d), 10);
     const mistakes = a.moves.filter((m) => m.side === "me" && m.class);
     const added = await saveExercises(a);
+    const entry = history.find((g) => g.id === gameId);
+    if (entry) { entry.accuracy = a.me.accuracy; await storage.saveHistory(history); }
     out.innerHTML = `<h3>Your game, reviewed</h3>
       <p>Accuracy ${a.me.accuracy ?? "–"}% · ${a.me.blunders} blunder${a.me.blunders === 1 ? "" : "s"}, ${a.me.mistakes} mistake${a.me.mistakes === 1 ? "" : "s"}, ${a.me.inaccuracies} inaccurac${a.me.inaccuracies === 1 ? "y" : "ies"}.</p>
       ${mistakes.filter((m) => m.class !== "inaccuracy").slice(0, 3).map((m) => `<p class="line">${esc(explainMistake(m))}</p>`).join("")}

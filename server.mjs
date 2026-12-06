@@ -14,7 +14,7 @@ import { loadStore } from "./src/store.mjs";
 import { DIFFICULTIES } from "./src/core/puzzles.mjs";
 import { config, PLATFORMS } from "./src/config.mjs";
 
-const VERSION = "0.7.0";
+const VERSION = "0.8.0";
 const server = new McpServer({ name: "chess-coach", version: VERSION });
 
 // Any failure (no username, network, missing Stockfish) reaches Claude as a readable message.

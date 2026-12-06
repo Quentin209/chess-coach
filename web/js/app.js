@@ -156,6 +156,13 @@ function mountPlayView() {
   const rating = ratings[0]?.my_rating ?? S.games.find((g) => g.my_rating)?.my_rating;
   unmountPlay = mountPlay(document.getElementById("play-root"), {
     rating,
+    storage: {
+      load: () => db.get("kv", "play:current"),
+      save: (g) => db.put("kv", "play:current", g),
+      clear: () => db.put("kv", "play:current", null),
+      history: () => db.get("kv", "play:history"),
+      saveHistory: (h) => db.put("kv", "play:history", h),
+    },
     saveExercises: async (analysis) => {
       const added = addPuzzles(S.store, puzzlesFromAnalysis(analysis));
       S.store.ingested[`${analysis.source}-${analysis.id}.json`] = true;
