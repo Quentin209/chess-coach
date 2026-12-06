@@ -4,13 +4,43 @@
 ![node](https://img.shields.io/badge/node-%E2%89%A522-339933)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
-**An AI chess coach that studies your own games.** It pulls your games from chess.com and Lichess, runs every move through Stockfish, and lets Claude explain *why* you lose, *why* you win, and what to work on next.
+**Connect your chess.com or Lichess account. Get a personal AI chess coach that studies *your* games.**
+
+It reads all your games, runs every move through Stockfish, finds the patterns behind your losses (not generic tips), then trains you on your own mistakes.
+
+|  |  |
+|---|---|
+| **1. Connect** | Give your chess.com and/or Lichess username. No password, no API key: it only reads your public games. |
+| **2. Understand** | Every game is reviewed move by move. You find out *why* you lose: pieces left hanging, winning positions thrown away, mistakes under time pressure, openings that don't work for you, tilt after a loss. |
+| **3. Improve** | The coach turns your own blunders into exercises, adds Lichess puzzles on your weak spots, and brings back what you keep missing (spaced repetition). |
 
 Not "the engine prefers Nf3". Things like:
 
 > You hang material in 14 of your 29 blunders, with 8 minutes left on the clock. In 4 games you were winning and missed a check that ended the game.
 
-> **Status:** early (v0.3). It works end to end as an [MCP](https://modelcontextprotocol.io) server for Claude Code and Claude Desktop: analysis, exercises with spaced repetition, Lichess puzzles. Progress tracking and playing against the coach are next (see [Roadmap](#roadmap)).
+Example of a training session, on a position from your own game:
+
+```
+Coach   White to move. From your game on 5 December, move 30.
+
+           a b c d e f g h
+        8  r . b . . r k .
+        7  p . . . . . . p
+        6  . p . . . . p b
+        5  . . . P . p . .
+        4  P . B . P . . .
+        3  . . . . . P K P
+        2  . P R . . . . .
+        1  . N . . . R . .
+
+You     exf5
+Coach   Not quite. What can Black take back with? Look for a forcing move first.
+You     d6+
+Coach   Yes. d6+ keeps the attack going. In your game you grabbed the pawn with exf5,
+        Black recaptured with the bishop, and your advantage was gone.
+```
+
+> **Status:** early (v0.3). Today the coach runs as an [MCP](https://modelcontextprotocol.io) server: you talk to it in Claude Code or Claude Desktop. A web app where you only type your username is on the [roadmap](#roadmap). Progress tracking and playing against the coach are next.
 
 ---
 

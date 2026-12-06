@@ -1,7 +1,7 @@
 {
   "name": "chess-coach-mcp",
   "version": "0.3.0",
-  "description": "An AI chess coach that studies your own chess.com games with Stockfish, as an MCP server for Claude.",
+  "description": "Connect your chess.com or Lichess account and get a personal AI chess coach: it analyzes your games with Stockfish, finds why you lose, and trains you on your own mistakes.",
   "type": "module",
   "main": "server.mjs",
   "bin": {
